@@ -1,92 +1,48 @@
-# \# ODExplorer
+# ODExplorer
+An interactive numerical ODE explorer.
 
-# 
+## Requirements
+- Python 3.x (recommended: 3.12 or above)
+- Django 6.x (recommended: 6.1.3 or above)
+- Git
 
-# An interactive numerical ODE explorer.
+## Setup
+1. Clone the repository:
+```
+git clone https://github.com/your-username/odexplorer.git
+cd odexplorer
+```
 
-# 
+2. Create and activate a virtual environment.
 
-# \## Requirements
+For Windows, use PowerShell:
+```
+python -m venv .venv
+.\\.venv\\Scripts\\Activate.ps1
+```
 
-# 
+For Mac/Linux, use Bash:
 
-# \- Python 3.x (recommended: 3.12 or above)
-# \- Django 6.x (recommended: 6.1.3 or above)
-# \- Git
+```
+python3 -m venv .venv
+source .venv/bin/activate
+```
 
-# 
+3. Install dependencies:
 
-# \## Setup
+```
+python -m pip install -r requirements.txt
+```
 
-# 
+4. Apply database migrations:
 
-# Clone the repository:
+```
+python manage.py migrate
+```
 
-# 
+5. Start the development server:
+```
+python manage.py runserver
+```
 
-# ```bash
-
-# git clone https://github.com/your-username/odexplorer.git
-
-# cd odexplorer
-
-# ```
-
-# 
-
-# Create and activate a virtual environment:
-
-# 
-
-# \*\*Windows PowerShell\*\*
-
-# ```powershell
-
-# python -m venv .venv
-
-# .\\.venv\\Scripts\\Activate.ps1
-
-# ```
-
-# 
-
-# Install dependencies:
-
-# 
-
-# ```bash
-
-# python -m pip install -r requirements.txt
-
-# ```
-
-# 
-
-# Apply database migrations:
-
-# 
-
-# ```bash
-
-# python manage.py migrate
-
-# ```
-
-# 
-
-# Start the development server:
-
-# 
-
-# ```bash
-
-# python manage.py runserver
-
-# ```
-
-# 
-
-# Visit http://127.0.0.1:8000/ in your browser.
-
-# 
-
+6. Visit http://127.0.0.1:8000/ in your browser.
