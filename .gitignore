@@ -1,0 +1,1 @@
+# Virtual environments.venv/venv/# Python generated files__pycache__/*.py[cod].pytest_cache/# Environment variables and secrets.env.env.*# Keep example environment configuration!.env.example# Djangodb.sqlite3staticfiles/# Node.js (for future React development)node_modules/dist/build/# Operating system.DS_StoreThumbs.db# IDE.vscode/

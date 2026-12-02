@@ -1,0 +1,21 @@
+{% extends 'layout.html' %}
+
+{% block title %}
+    Blog
+{% endblock %}
+
+{% block content%}
+    <section>
+        <h1>Blog</h1>
+        {% for post in posts %}
+            <article class="post">
+                <h2>
+                    <a href="{% url 'posts:page' slug=post.slug %}">
+                        {{ post.title }}
+                    </a>
+                </h2>
+                <p>{{ post.date }}</p>
+            </article>
+        {% endfor %}
+    </section>
+{% endblock %}
