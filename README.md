@@ -9,7 +9,7 @@ An interactive numerical ODE explorer.
 ## Setup
 1. Clone the repository:
 ```
-git clone https://github.com/your-username/odexplorer.git
+git clone https://github.com/unoptimalsuperstructure/odexplorer.git
 cd odexplorer
 ```
 
