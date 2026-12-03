@@ -1,0 +1,14 @@
+{% extends 'layout.html' %}
+
+{% block title %}
+    Result
+{% endblock %}
+
+{% block content%}
+    <section>
+        <h1>Result</h1>
+        {% for point in points %}
+            <p>{{ point }}</p>
+        {% endfor %}
+    </section>
+{% endblock %}
