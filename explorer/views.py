@@ -1,10 +1,74 @@
 from django.shortcuts import render
+from django.http import JsonResponse
 from .forms import ODEForm
 from .solver import euler_method, heun_method, rk4_method
 from .functions import exponential, logistic
 from .constants import EULER_METHOD, HEUN_METHOD, RK4_METHOD, EXPONENTIAL_GROWTH, LOGISTIC_GROWTH
+import json, math
+from .registry import METHODS, ODES
+from django.views.decorators.csrf import ensure_csrf_cookie
 
 # Create your views here.
+def api_calculate(request):
+    if request.method != "POST":
+        return JsonResponse(
+            {"error": "Only POST requests are allowed."},
+            status=405
+        )
+
+    try:
+        data = json.loads(request.body)
+
+        # Extract request data
+        ode_name = data["ode"]
+        method_name = data["method"]
+        initial_x = data["initial_x"]
+        initial_y = data["initial_y"]
+        step_size = data["step_size"]
+        x_end = data["x_end"]
+        parameters = data["parameters"]
+
+        # Validate ODE and method identifiers
+        if ode_name not in ODES:
+            raise ValueError("Unknown ODE.")
+
+        if method_name not in METHODS:
+            raise ValueError("Unknown numerical method.")
+
+        # Validate ODE-specific parameters
+        ode_config = ODES[ode_name]
+
+        if not isinstance(parameters, dict):
+            raise ValueError("Parameters must be an object.")
+
+        if set(parameters) != ode_config["parameters"]:
+            raise ValueError("Invalid ODE parameters.")
+
+        # Construct the ODE and select the numerical method
+        ode = ode_config["factory"](**parameters)
+        method = METHODS[method_name]
+
+        # Calculate solution
+        points = method(
+            ode,
+            initial_x,
+            initial_y,
+            step_size,
+            x_end
+        )
+
+        return JsonResponse({"points": points})
+
+    except (json.JSONDecodeError, KeyError, TypeError, ValueError) as e:
+        return JsonResponse({"error": str(e)}, status=400)
+
+    except ZeroDivisionError:
+        return JsonResponse(
+            {"error": "The ODE is undefined at a point in the integration interval."},
+            status=400
+        )
+
+@ensure_csrf_cookie
 def calc(request):
     form = ODEForm()
     return render(request, 'explorer/calc.html', {"form": form})
@@ -39,9 +103,11 @@ def calc_result(request):
             elif data["ode"] == LOGISTIC_GROWTH:
                 ode = logistic(data["r"], data["K"])
 
-            points = method(ode, x0, y0, step_size, x_end)
-
-            return render(request, "explorer/calc_result.html", {"points": points})
+            try:
+                points = method(ode, x0, y0, step_size, x_end)
+                return render(request, "explorer/calc_result.html", {"points": points})
+            except ValueError as e:
+                return JsonResponse({"error": str(e)}, status=400)
 
     else:
         form = ODEForm()
