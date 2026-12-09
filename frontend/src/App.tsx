@@ -144,11 +144,28 @@ function App() {
     }
 
     try {
+      const csrfResponse = await fetch('/explorer/api/csrf/', {
+        method: 'GET',
+        credentials: 'include',
+        cache: 'no-store',
+      })
+
+      if (!csrfResponse.ok) {
+        throw new Error('Failed to initialise CSRF cookie.')
+      }
+
+      const csrfToken = getCookie('csrftoken')
+
+      if (!csrfToken) {
+        throw new Error('CSRF cookie was not set.')
+      }
+
       const response = await fetch('/explorer/api/calculate/', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'X-CSRFToken': getCookie('csrftoken') ?? '',
+          'X-CSRFToken': csrfToken,
         },
         body: JSON.stringify({
           ode: selectedODE,
