@@ -12,46 +12,4 @@
         for, ordinary differential equations (ODEs). Do check the Blog posts as
         a brief summary of each update will usually be written there.
     </p>
-    <br>
-    <h2>Capabilities and Limitations</h2>
-    <p>
-        ODExplorer numerically approximates solutions to ordinary differential
-        equations using methods such as Euler's method, Heun's method and the
-        fourth-order Runge–Kutta method (RK4).
-    </p>
-    <br>
-    <h3>What ODExplorer can do</h3>
-    <p>
-        - Solve supported first-order ODEs numerically from user-specified initial conditions.<br>
-        - Compare the results produced by different numerical methods and step sizes.<br>
-        - Visualise numerical solutions as graphs.<br>
-        - Handle certain computational errors, such as division by zero during a derivative
-        evaluation, without crashing the application.
-    </p>
-    <br>
-    <h3>What ODExplorer cannot guarantee</h3>
-    <p>
-        Numerical methods approximate solutions by evaluating the derivative at a finite number
-        of points. Consequently, they cannot guarantee that a computed solution is mathematically
-        valid throughout the integration interval.
-
-        In particular, <b>ODExplorer does not guarantee the detection of discontinuities or
-        singularities</b> within that interval.
-
-        For example, consider:
-        \[
-        \frac{dy}{dx}=\frac{1}{x}
-        \]
-        The derivative is undefined at \(x=0\). If a numerical method takes a step from a
-        negative value of \(x\) to a positive value without evaluating the derivative at zero, it
-        may fail to detect the singularity and produce numerical results that appear valid.
-
-        Therefore, a successful calculation or a graph without obvious errors should not be taken
-        as proof that the numerical solution is valid.
-        
-        Users should check whether the ODE is defined and sufficiently well-behaved throughout
-        their chosen integration interval, and interpret numerical results accordingly.
-    </p>
-    <br>
-    <p>Last updated by KosmosKosumo on 9 December 2026.</p>
 {% endblock %}
