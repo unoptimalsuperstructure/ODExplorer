@@ -144,3 +144,28 @@ Both development servers must remain running while using the application.
 - **React:** Interactive calculator interface and solution visualisation.
 - **Plotly:** Numerical solution graphs.
 - **KaTeX:** Mathematical equation rendering.
+
+## Troubleshooting
+
+### Node.js and npm not recognised
+
+If your terminal reports that `node` or `npm` is not recognised, ensure that Node.js is installed and its installation directory is included in your system's `PATH` environment variable.
+
+Verify the installation by running:
+
+```bash
+node --version
+npm --version
+```
+
+If these commands work only in the terminal session where Node.js was installed, you may need to add its installation directory to `PATH` manually.
+
+Typical installation directories include:
+
+- **Windows:** `C:\Program Files\nodejs\`
+- **macOS (Apple Silicon, Homebrew):** `/opt/homebrew/bin`
+- **macOS (Intel, Homebrew):** `/usr/local/bin`
+
+On Linux, the location depends on your installation method or package manager.
+
+After modifying `PATH`, close and reopen your terminal or VSCode terminal for the changes to take effect.
