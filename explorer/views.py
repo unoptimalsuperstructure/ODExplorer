@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from .forms import ODEForm
 from .solver import euler_method, heun_method, rk4_method
 from .functions import exponential, logistic, newton
@@ -12,7 +12,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 
 @ensure_csrf_cookie
 def csrf_token(request):
-    return JsonResponse({"detail": "CSRF cookie set"})
+    return HttpResponse(status=204)
 
 def api_calculate(request):
     if request.method != "POST":
