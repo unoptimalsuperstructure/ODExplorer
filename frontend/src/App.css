@@ -1,6 +1,5 @@
 .calculator {
     max-width: 650px;
-    min-width: 0;
     margin: 2rem auto;
     padding: 2rem;
     background-color: white;
@@ -66,22 +65,4 @@
 .calculator-form button:focus-visible {
     outline: 3px solid rgba(22, 139, 208, 0.3);
     outline-offset: 2px;
-}
-
-.calculator-layout {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 2rem;
-  align-items: start;
-}
-
-.plot-panel {
-  min-width: 0;
-  width: 100%;
-}
-
-@media (max-width: 768px) {
-  .calculator-layout {
-    grid-template-columns: 1fr;
-  }
 }

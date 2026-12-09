@@ -1,5 +1,5 @@
 from .solver import euler_method, heun_method, rk4_method
-from .functions import exponential, logistic, newton, quadratic, gompertz, reciprocal
+from .functions import exponential, logistic
 
 METHODS = {
     "euler-method": euler_method,
@@ -16,20 +16,4 @@ ODES = {
         "factory": logistic,
         "parameters": {"r", "K"},
     },
-    "newton": {
-        "factory": newton,
-        "parameters": {"k", "T_a"},
-    },
-    "quadratic": {
-        "factory": quadratic,
-        "parameters": {}
-    },
-    "gompertz": {
-        "factory": gompertz,
-        "parameters": {"r", "K"}
-    },
-    "reciprocal": {
-        "factory": reciprocal,
-        "parameters": {}
-    }
 }
