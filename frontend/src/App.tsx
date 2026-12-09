@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { BlockMath } from 'react-katex'
 import Layout from './components/Layout'
 import './App.css'
-import Results from './components/Results'
+import SolutionPlot from './components/SolutionPlot'
 
 const odePresets = {
   'exponential': {
@@ -20,6 +20,32 @@ const odePresets = {
       K: { label: 'Carrying capacity (K)', defaultValue: 100 },
     },
   },
+  'newton': {
+    label: 'Newton\'s law of cooling',
+    equation: String.raw`\frac{dy}{dx}=-k(y-T_a)`,
+    parameters: {
+      k: { label: 'Cooling rate (k)', defaultValue: 1 },
+      T_a: { label: 'Equilibrium temperature (T_a)', defaultValue: 25 },
+    },
+  },
+  'quadratic': {
+    label: 'Quadratic growth',
+    equation: String.raw`\frac{dy}{dx}=y^2`,
+    parameters: {}
+  },
+  'gompertz': {
+    label: 'Gompertz growth',
+    equation: String.raw`\frac{dy}{dx}=ry\ln\left(\frac{K}{y}\right)`,
+    parameters: {
+      r: { label: 'Growth rate (r)', defaultValue: 1 },
+      K: { label: 'Carrying capacity (K)', defaultValue: 100 },
+    },
+  },
+  'reciprocal': {
+    label: 'Reciprocal',
+    equation: String.raw`\frac{dy}{dx}=\frac{1}{x}`,
+    parameters: {}
+  }
 }
 
 type ODEType = keyof typeof odePresets
@@ -59,8 +85,7 @@ function App() {
 
   const selectedPreset = odePresets[selectedODE]
 
-  const [points, setPoints] = useState<[number, number][]>([])
-  const [showResults, setShowResults] = useState(false)
+  const [points, setPoints] = useState<[number, number][] | null>(null)
 
   async function handleCalculate() {
     console.log({
@@ -144,7 +169,6 @@ function App() {
       }
 
       setPoints(result.points)
-      setShowResults(true)
 
     } catch (error) {
       console.error('API request failed:', error)
@@ -153,123 +177,127 @@ function App() {
 
   }
 
-  if (showResults) {
-    return (
-      <Layout>
-        <Results
-          points={points}
-          onBack={() => setShowResults(false)}
-        />
-      </Layout>
-    )
-  }
-
   return (
     <Layout>
-      <section className="calculator">
-        <h1>ODE Calculator</h1>
-        <p>Explore ordinary differential equations numerically.</p>
+      <div className="calculator-layout">
+        <section className="calculator">
+          <h1>ODE Calculator</h1>
+          <p>Explore ordinary differential equations numerically.</p>
 
-        <form
-          className="calculator-form"
-          onSubmit={(event) => {
-            event.preventDefault()
-            handleCalculate()
-          }}
-        >
-
-          <label htmlFor="ode">Select an ODE:</label>
-          <select
-            id="ode"
-            value={selectedODE}
-            onChange={(event) => setSelectedODE(event.target.value as ODEType)}
+          <form
+            className="calculator-form"
+            onSubmit={(event) => {
+              event.preventDefault()
+              handleCalculate()
+            }}
           >
-            <option value="exponential">Exponential Growth or Decay</option>
-            <option value="logistic">Logistic Growth</option>
-          </select>
 
-          <BlockMath math={selectedPreset.equation} />
+            <label htmlFor="ode">Select an ODE:</label>
+            <select
+              id="ode"
+              value={selectedODE}
+              onChange={(event) => setSelectedODE(event.target.value as ODEType)}
+            >
+              <option value="exponential">Exponential Growth or Decay</option>
+              <option value="logistic">Logistic Growth</option>
+              <option value="newton">Newton's Law of Cooling</option>
+              <option value="quadratic">Quadratic Growth</option>
+              <option value="gompertz">Gompertz Growth</option>
+              <option value="reciprocal">Reciprocal</option>
+            </select>
 
-          <label htmlFor="method">Select a solving method:</label>
-          <select
-            id="method"
-            value={selectedMethod}
-            onChange={(event) => setSelectedMethod(event.target.value)}
-          >
-            <option value="euler-method">Euler Method</option>
-            <option value="heun-method">Heun Method</option>
-            <option value="rk4-method">Runge-Kutta 4</option>
-          </select>
+            <BlockMath math={selectedPreset.equation} />
 
-          {Object.entries(selectedPreset.parameters).map(([key, parameter]) => (
-            <div key={key}>
-              <label htmlFor={key}>{parameter.label}:</label>
+            <label htmlFor="method">Select a solving method:</label>
+            <select
+              id="method"
+              value={selectedMethod}
+              onChange={(event) => setSelectedMethod(event.target.value)}
+            >
+              <option value="euler-method">Euler Method</option>
+              <option value="heun-method">Heun Method</option>
+              <option value="rk4-method">Runge-Kutta 4</option>
+            </select>
+
+            {Object.entries(selectedPreset.parameters).map(([key, parameter]) => (
+              <div key={key}>
+                <label htmlFor={key}>{parameter.label}:</label>
+                <input
+                  id={key}
+                  type="text"
+                  inputMode="decimal"
+                  value={currentParameters[key]}
+                  onChange={(event) => {
+                    setOdeParameters((previous) => ({
+                      ...previous,
+                      [selectedODE]: {
+                        ...previous[selectedODE],
+                        [key]: event.target.value,
+                      },
+                    }))
+                  }}
+                />
+              </div>
+            ))}
+
+            <div>
+              <label htmlFor="x_0">Initial value of x (x_0):</label>
               <input
-                id={key}
-                type="text"
-                inputMode="decimal"
-                value={currentParameters[key]}
-                onChange={(event) => {
-                  setOdeParameters((previous) => ({
-                    ...previous,
-                    [selectedODE]: {
-                      ...previous[selectedODE],
-                      [key]: event.target.value,
-                    },
-                  }))
-                }}
+              id="x_0"
+              type="text"
+              inputMode="decimal"
+              value={initialX}
+              onChange={(event) => setInitialX(event.target.value)}
               />
             </div>
-          ))}
 
-          <div>
-            <label htmlFor="x_0">Initial value of x (x_0):</label>
-            <input
-            id="x_0"
-            type="text"
-            inputMode="decimal"
-            value={initialX}
-            onChange={(event) => setInitialX(event.target.value)}
-            />
-          </div>
+            <div>
+              <label htmlFor="y_0">Initial value of y (y_0):</label>
+              <input
+              id="y_0"
+              type="text"
+              inputMode="decimal"
+              value={initialY}
+              onChange={(event) => setInitialY(event.target.value)}
+              />
+            </div>
 
-          <div>
-            <label htmlFor="y_0">Initial value of y (y_0):</label>
-            <input
-            id="y_0"
-            type="text"
-            inputMode="decimal"
-            value={initialY}
-            onChange={(event) => setInitialY(event.target.value)}
-            />
-          </div>
+            <div>
+              <label htmlFor="h">Step size (h):</label>
+              <input
+              id="h"
+              type="text"
+              inputMode="decimal"
+              value={stepSize}
+              onChange={(event) => setStepSize(event.target.value)}
+              />
+            </div>
 
-          <div>
-            <label htmlFor="h">Step size (h):</label>
-            <input
-            id="h"
-            type="text"
-            inputMode="decimal"
-            value={stepSize}
-            onChange={(event) => setStepSize(event.target.value)}
-            />
-          </div>
+            <div>
+              <label htmlFor="x_end">End value of x (x_end):</label>
+              <input
+              id="x_end"
+              type="text"
+              inputMode="decimal"
+              value={finalX}
+              onChange={(event) => setFinalX(event.target.value)}
+              />
+            </div>
 
-          <div>
-            <label htmlFor="x_end">End value of x (x_end):</label>
-            <input
-            id="x_end"
-            type="text"
-            inputMode="decimal"
-            value={finalX}
-            onChange={(event) => setFinalX(event.target.value)}
-            />
-          </div>
+            <button type="submit">Calculate</button>
+          </form>
+        </section>
 
-          <button type="submit">Calculate</button>
-        </form>
+        <section className="plot-panel">
+          <h2>Numerical Solution</h2>
 
-      </section>
+          {points === null ? (
+            <p>Enter your parameters and click Calculate to generate a graph.</p>
+          ) : (
+            <SolutionPlot points={points} />
+          )}
+        </section>
+      </div>
     </Layout>
     
   )
