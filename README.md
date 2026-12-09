@@ -1,48 +1,146 @@
 # ODExplorer
+
 An interactive numerical ODE explorer.
 
 ## Requirements
-- Python 3.x (recommended: 3.12 or above)
-- Django 6.x (recommended: 6.1.3 or above)
+
+- Python 3.12 or above
+- Django 6.x
+- Node.js and npm
 - Git
 
 ## Setup
-1. Clone the repository:
-```
+
+### 1. Clone the repository
+
+```bash
 git clone https://github.com/unoptimalsuperstructure/odexplorer.git
 cd odexplorer
 ```
 
-2. Create and activate a virtual environment.
+### 2. Create and activate a Python virtual environment
 
-For Windows, use PowerShell:
-```
+**Windows (PowerShell):**
+
+```powershell
 python -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 ```
 
-For Mac/Linux, use Bash:
+**Mac/Linux (Bash):**
 
-```
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-3. Install dependencies:
+### 3. Configure environment variables
 
+Create a `.env` file in the project root using `.env.example` as a template.
+
+For Windows (PowerShell):
+
+```powershell
+Copy-Item .env.example .env
 ```
+
+For Mac/Linux:
+
+```bash
+cp .env.example .env
+```
+
+Generate a Django secret key:
+
+```bash
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Copy the generated key into `.env`, along with the appropriate development settings.
+
+### 4. Install Python dependencies
+
+```bash
 python -m pip install -r requirements.txt
 ```
 
-4. Apply database migrations:
+### 5. Apply database migrations
 
-```
+```bash
 python manage.py migrate
 ```
 
-5. Start the development server:
+### 6. Install frontend dependencies
+
+Make sure Node.js and npm are installed.
+
+Navigate to the frontend directory:
+
+```bash
+cd frontend
 ```
+
+Install the dependencies:
+
+```bash
+npm install
+```
+
+Return to the project root:
+
+```bash
+cd ..
+```
+
+## Running the application
+
+ODExplorer uses Django for the backend and React for the interactive frontend. Both development servers must be running.
+
+### 1. Start the Django backend
+
+From the project root, with the Python virtual environment activated:
+
+```bash
 python manage.py runserver
 ```
 
-6. Visit http://127.0.0.1:8000/ in your browser.
+Django runs at:
+
+`http://localhost:8000/`
+
+### 2. Start the Vite frontend
+
+Open a **second terminal**.
+
+Navigate to the frontend directory:
+
+```bash
+cd frontend
+```
+
+Start the Vite development server:
+
+```bash
+npm run dev
+```
+
+Vite runs at:
+
+`http://localhost:5173/`
+
+### 3. Open ODExplorer
+
+Visit:
+
+`http://localhost:5173/`
+
+Vite serves the React calculator and proxies requests for Django pages and API endpoints to the Django backend.
+
+Both development servers must remain running while using the application.
+
+## Project structure
+
+- **Django:** Backend API, ODE definitions, numerical methods and database functionality.
+- **React:** Interactive calculator interface and solution visualisation.
+- **Plotly:** Numerical solution graphs.
+- **KaTeX:** Mathematical equation rendering.
