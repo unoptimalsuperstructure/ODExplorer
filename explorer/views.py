@@ -2,8 +2,8 @@ from django.shortcuts import render
 from django.http import JsonResponse
 from .forms import ODEForm
 from .solver import euler_method, heun_method, rk4_method
-from .functions import exponential, logistic
-from .constants import EULER_METHOD, HEUN_METHOD, RK4_METHOD, EXPONENTIAL_GROWTH, LOGISTIC_GROWTH
+from .functions import exponential, logistic, newton
+from .constants import EULER_METHOD, HEUN_METHOD, RK4_METHOD, EXPONENTIAL_GROWTH, LOGISTIC_GROWTH, NEWTONS_LAW_OF_COOLING
 import json, math
 from .registry import METHODS, ODES
 from django.views.decorators.csrf import ensure_csrf_cookie
@@ -41,7 +41,7 @@ def api_calculate(request):
         if not isinstance(parameters, dict):
             raise ValueError("Parameters must be an object.")
 
-        if set(parameters) != ode_config["parameters"]:
+        if parameters and set(parameters) != ode_config["parameters"]:
             raise ValueError("Invalid ODE parameters.")
 
         # Construct the ODE and select the numerical method
@@ -102,6 +102,8 @@ def calc_result(request):
                 ode = exponential(data["k"])
             elif data["ode"] == LOGISTIC_GROWTH:
                 ode = logistic(data["r"], data["K"])
+            elif data["ode"] == NEWTONS_LAW_OF_COOLING:
+                ode = newton(data["k_2"], data["T_a"])
 
             try:
                 points = method(ode, x0, y0, step_size, x_end)

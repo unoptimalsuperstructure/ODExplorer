@@ -8,6 +8,11 @@
     <section>
         <h1>{{ post.title }}</h1>
         <p>{{ post.date }}</p>
+        <br>
         <p>{{ post.body }}</p>
+        <br>
+        <a href="{% url 'posts:list' %}">
+            <button>Back</button>
+        </a>
     </section>
 {% endblock %}

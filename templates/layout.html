@@ -12,6 +12,19 @@
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <script src="{% static 'js/main.js' %}" defer></script>
     {% block extra_js %}{% endblock %}
+    <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"
+    >
+
+    <script defer
+        src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js">
+    </script>
+
+    <script defer
+        src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js"
+        onload="renderMathInElement(document.body);">
+    </script>
 </head>
 <body>
     <nav>
