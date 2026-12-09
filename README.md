@@ -34,7 +34,15 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Configure environment variables
+### 3. Install Python dependencies
+
+**Important:** ODExplorer uses a Python virtual environment to isolate its dependencies from other Python projects on your system. Installing the requirements may install different versions of packages already present in your environment. Activate the virtual environment before installing dependencies.
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 4. Configure environment variables
 
 Create a `.env` file in the project root using `.env.example` as a template.
 
@@ -57,12 +65,6 @@ python -c "from django.core.management.utils import get_random_secret_key; print
 ```
 
 Copy the generated key into `.env`, along with the appropriate development settings.
-
-### 4. Install Python dependencies
-
-```bash
-python -m pip install -r requirements.txt
-```
 
 ### 5. Apply database migrations
 
