@@ -4,11 +4,16 @@ from .forms import ODEForm
 from .solver import euler_method, heun_method, rk4_method
 from .functions import exponential, logistic, newton
 from .constants import EULER_METHOD, HEUN_METHOD, RK4_METHOD, EXPONENTIAL_GROWTH, LOGISTIC_GROWTH, NEWTONS_LAW_OF_COOLING
-import json, math
+import json
 from .registry import METHODS, ODES
 from django.views.decorators.csrf import ensure_csrf_cookie
 
 # Create your views here.
+
+@ensure_csrf_cookie
+def csrf_token(request):
+    return JsonResponse({"detail": "CSRF cookie set"})
+
 def api_calculate(request):
     if request.method != "POST":
         return JsonResponse(
