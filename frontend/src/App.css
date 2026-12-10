@@ -1,27 +1,95 @@
-.calculator {
-    max-width: 650px;
+.calculator-layout {
+    display: grid;
+    grid-template-columns: 400px minmax(0, 1fr);
+    width: 100%;
+    height: calc(100vh - 4.5rem);
+    overflow: hidden;
+}
+
+.ivp-list {
     min-width: 0;
-    margin: 2rem auto;
-    padding: 2rem;
+    height: 100%;
+    padding: 1.5rem;
+    overflow-y: auto;
     background-color: white;
-    border: 1px solid #dce5ed;
-    border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(30, 60, 90, 0.06);
+    border-right: 1px solid #dce5ed;
 }
 
-.calculator h1 {
-    font-size: 2rem;
-    margin-bottom: 1.5rem;
+.ivp-list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
 }
 
-.calculator p {
-    margin-bottom: 1rem;
+.ivp-list-header h2 {
+  margin: 0;
+}
+
+.add-ivp-button {
+  border: none;
+  background: none;
+  padding: 0;
+  font-size: 2rem;
+  font-weight: bold;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ivp-entry {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  background: #fff;
+}
+
+.ivp-entry.selected {
+  border: 2px solid #2563eb;
+}
+
+.ivp-entry-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.ivp-entry-header h3 {
+  margin: 0;
+}
+
+.plot-panel {
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    padding: 1rem;
+    overflow: hidden;
+    background-color: #f3f7fb;
+}
+
+.editor-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 2rem;
+    background-color: rgba(20, 35, 50, 0.45);
 }
 
 .calculator-form {
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
+
+    color: #263445;
+    font-family: Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
 }
 
 .calculator-form label {
@@ -33,8 +101,10 @@
 .calculator-form select {
     width: 100%;
     padding: 0.7rem;
+
     border: 1px solid #cbd5df;
     border-radius: 6px;
+
     background-color: white;
     color: #263445;
     font-size: 1rem;
@@ -50,8 +120,10 @@
 .calculator-form button {
     margin-top: 1rem;
     padding: 0.8rem 1.2rem;
+
     border: none;
     border-radius: 6px;
+
     background-color: #168bd0;
     color: white;
     font-size: 1rem;
@@ -68,20 +140,46 @@
     outline-offset: 2px;
 }
 
-.calculator-layout {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 2rem;
-  align-items: start;
+.calculator-form > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
 }
 
-.plot-panel {
-  min-width: 0;
-  width: 100%;
+.calculator {
+    width: 100%;
+    max-width: 650px;
+    max-height: 90vh;
+    overflow-y: auto;
+
+    margin: 0;
+    padding: 2rem;
+
+    background-color: white;
+    border: 1px solid #dce5ed;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
 }
 
-@media (max-width: 768px) {
-  .calculator-layout {
-    grid-template-columns: 1fr;
-  }
+.calculator-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.calculator-header h1 {
+    margin-bottom: 0;
+}
+
+.calculator-header button {
+    border: none;
+    background: none;
+    font-size: 1.8rem;
+    cursor: pointer;
+}
+
+.ivp-equation {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
