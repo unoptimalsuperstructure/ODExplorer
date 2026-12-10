@@ -1,33 +1,64 @@
-
 import Plot from 'react-plotly.js'
 import { memo } from 'react'
+import type { IVPEntry } from '../types'
+import { odePresets } from '../data/odePresets'
 
 interface SolutionPlotProps {
-  points: [number, number][]
+  ivps: IVPEntry[]
+  hoveredIVPId: string | null
+  selectedIVPId: string | null
 }
 
-function SolutionPlot({ points }: SolutionPlotProps) {
-  const displayPoints = downsamplePoints(points, 1000)
+function getIVPColour(id: string): string {
+  const hash = Number.parseInt(id.slice(0, 8), 16)
+  const hue = hash % 360
 
-  const xValues = displayPoints.map(([x]) => x)
-  const yValues = displayPoints.map(([, y]) => y)
+  return `hsl(${hue}, 70%, 45%)`
+}
+
+function SolutionPlot({
+  ivps,
+  hoveredIVPId,
+  selectedIVPId,
+}: SolutionPlotProps) {
+  const traces = ivps
+    .filter(ivp => ivp.visible && ivp.points !== null)
+    .map(ivp => {
+      const displayPoints = downsamplePoints(ivp.points!, 1000)
+
+      const isSelected = ivp.id === selectedIVPId
+      const isHovered = ivp.id === hoveredIVPId
+      const isHighlighted = isSelected || isHovered
+
+      return {
+        x: displayPoints.map(([x]) => x),
+        y: displayPoints.map(([, y]) => y),
+        type: 'scatter' as const,
+        mode: 'lines+markers' as const,
+        name: `${odePresets[ivp.ode].label} (${ivp.id.slice(0, 8)})`,
+        line: {
+          color: getIVPColour(ivp.id),
+          width: isSelected ? 5 : isHovered ? 4 : 2,
+        },
+        opacity: isHighlighted ? 1 : 0.45,
+      }
+    })
 
   return (
     <Plot
-      data={[
-        {
-          x: xValues,
-          y: yValues,
-          type: 'scatter',
-          mode: 'lines+markers',
-          name: 'Numerical solution',
-        },
-      ]}
+      data={traces}
       layout={{
         autosize: true,
-        title: { text: 'Numerical Solution' },
-        xaxis: { title: { text: 'x' } },
-        yaxis: { title: { text: 'y' } },
+        showlegend: false,
+        uirevision: 'odexplorer',
+        xaxis: {
+          title: { text: 'x' },
+          range: [-10, 10],
+        },
+        yaxis: {
+          title: { text: 'y' },
+          range: [-10, 10],
+        },
         margin: { l: 60, r: 20, t: 50, b: 50 },
       }}
       config={{

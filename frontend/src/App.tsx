@@ -1,22 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { BlockMath } from 'react-katex'
 import Layout from './components/Layout'
 import './App.css'
 import SolutionPlot from './components/SolutionPlot'
 import { odePresets, type ODEType } from './data/odePresets'
-
-interface IVPEntry {
-  id: string
-  ode: ODEType
-  parameters: Record<string, number>
-  initialX: number
-  initialY: number
-  method: string
-  stepSize: number
-  finalX: number
-  points: [number, number][] | null
-  visible: boolean
-}
+import type { IVPEntry } from './types'
 
 function validateIVP(ivp: IVPEntry): boolean {
   if (Object.values(ivp.parameters).some(value => !Number.isFinite(value))) {
@@ -47,6 +35,21 @@ function validateIVP(ivp: IVPEntry): boolean {
   }
 
   return true
+}
+
+function getIVPEquation(ivp: IVPEntry): string {
+  let equation = odePresets[ivp.ode].equation
+
+  for (const [parameter, value] of Object.entries(ivp.parameters)) {
+    const pattern = new RegExp(
+      String.raw`(?<![A-Za-z\\])${parameter}(?![A-Za-z])`,
+      'g'
+    )
+
+    equation = equation.replace(pattern, String(value))
+  }
+
+  return `${equation},\\quad y(${ivp.initialX})=${ivp.initialY}`
 }
 
 function getInitialParameters() {
@@ -80,17 +83,42 @@ function App() {
   const [finalX, setFinalX] = useState('1')
   const [odeParameters, setOdeParameters] = useState(getInitialParameters)
   const [ivps, setIvps] = useState<IVPEntry[]>([])
+  const [hoveredIVPId, setHoveredIVPId] = useState<string | null>(null)
+  const [selectedIVPId, setSelectedIVPId] = useState<string | null>(null)
+  const [editingIVPId, setEditingIVPId] = useState<string | null>(null)
+  const [isEditorOpen, setIsEditorOpen] = useState(false)
   const currentParameters = odeParameters[selectedODE]
   const selectedPreset = odePresets[selectedODE]
 
-  async function addIVP() {
+  useEffect(() => {
+    if (ivps.length === 0 && !isEditorOpen) return
+
+    function handleBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload)
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+    }
+  }, [ivps.length, isEditorOpen])
+
+  async function saveIVP() {
     if (Object.values(currentParameters).some(value => value.trim() === '')) {
       alert('Please fill in all parameters.')
       return
     }
 
-    const newIVP: IVPEntry = {
-      id: crypto.randomUUID(),
+    const existingIVP = editingIVPId
+      ? ivps.find(ivp => ivp.id === editingIVPId)
+      : undefined
+
+    if (editingIVPId && !existingIVP) return
+
+    const updatedIVP: IVPEntry = {
+      id: existingIVP?.id ?? crypto.randomUUID(),
       ode: selectedODE,
       parameters: Object.fromEntries(
         Object.entries(currentParameters).map(([key, value]) => [
@@ -103,15 +131,30 @@ function App() {
       method: selectedMethod,
       stepSize: Number(stepSize),
       finalX: Number(finalX),
-      points: null,
-      visible: true,
+      points: existingIVP?.points ?? null,
+      visible: existingIVP?.visible ?? true,
     }
 
-    if (!validateIVP(newIVP)) return
+    if (!validateIVP(updatedIVP)) return
 
-    setIvps(previous => [...previous, newIVP])
+    const points = await calculateIVPEntry(updatedIVP)
 
-    await calculateIVPEntry(newIVP)
+    if (points === null) return
+
+    if (existingIVP) {
+      updateIVP(existingIVP.id, {
+        ...updatedIVP,
+        points,
+      })
+    } else {
+      setIvps(previous => [
+        ...previous,
+        { ...updatedIVP, points },
+      ])
+    }
+
+    setEditingIVPId(null)
+    setIsEditorOpen(false)
   }
 
   function updateIVP(id: string, changes: Partial<IVPEntry>) {
@@ -122,7 +165,50 @@ function App() {
     )
   }
 
+  function selectIVP(id: string) {
+    setSelectedIVPId(previous =>
+      previous === id ? null : id
+    )
+  }
+
+  function editIVP(id: string) {
+    const ivp = ivps.find(item => item.id === id)
+
+    if (!ivp) return
+
+    setEditingIVPId(id)
+
+    setSelectedODE(ivp.ode)
+    setSelectedMethod(ivp.method)
+    setInitialX(String(ivp.initialX))
+    setInitialY(String(ivp.initialY))
+    setStepSize(String(ivp.stepSize))
+    setFinalX(String(ivp.finalX))
+
+    setOdeParameters(previous => ({
+      ...previous,
+      [ivp.ode]: Object.fromEntries(
+        Object.entries(ivp.parameters).map(([key, value]) => [
+          key,
+          String(value),
+        ])
+      ),
+    }))
+
+    setIsEditorOpen(true)
+  }
+
   function deleteIVP(id: string) {
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this IVP?'
+    )
+
+    if (!confirmed) return
+
+    if (selectedIVPId === id) {
+      setSelectedIVPId(null)
+    }
+
     setIvps(previous => previous.filter(ivp => ivp.id !== id))
   }
 
@@ -137,7 +223,7 @@ function App() {
   }
 
   async function calculateIVPEntry(ivp: IVPEntry) {
-    if (!validateIVP(ivp)) return
+    if (!validateIVP(ivp)) return null
 
     try {
       const csrfResponse = await fetch('/explorer/api/csrf/', {
@@ -178,166 +264,96 @@ function App() {
 
       if (!response.ok) {
         alert(result.error)
-        return
+        return null
       }
 
-      updateIVP(ivp.id, { points: result.points })
+      return result.points
 
     } catch (error) {
       console.error('API request failed:', error)
       alert('Unable to connect to the server.')
+      return null
     }
-  }
-
-  async function calculateIVP(id: string) {
-    const ivp = ivps.find(item => item.id === id)
-
-    if (!ivp) return
-
-    await calculateIVPEntry(ivp)
   }
 
   return (
     <Layout>
       <div className="calculator-layout">
-        <section className="calculator">
-          <h1>ODE Calculator</h1>
-          <p>Explore ordinary differential equations numerically.</p>
-
-          <form
-            className="calculator-form"
-            onSubmit={(event) => {
-              event.preventDefault()
-              addIVP()
-            }}
-          >
-
-            <label htmlFor="ode">Select an ODE:</label>
-            <select
-              id="ode"
-              value={selectedODE}
-              onChange={(event) => setSelectedODE(event.target.value as ODEType)}
-            >
-              {Object.entries(odePresets).map(([key, preset]) => (
-                <option key={key} value={key}>
-                  {preset.label}
-                </option>
-              ))}
-            </select>
-
-            <BlockMath math={selectedPreset.equation} />
-
-            <label htmlFor="method">Select a solving method:</label>
-            <select
-              id="method"
-              value={selectedMethod}
-              onChange={(event) => setSelectedMethod(event.target.value)}
-            >
-              <option value="euler-method">Euler Method</option>
-              <option value="heun-method">Heun Method</option>
-              <option value="rk4-method">Runge-Kutta 4</option>
-            </select>
-
-            {Object.entries(selectedPreset.parameters).map(([key, parameter]) => (
-              <div key={key}>
-                <label htmlFor={key}>{parameter.label}:</label>
-                <input
-                  id={key}
-                  type="text"
-                  inputMode="decimal"
-                  value={currentParameters[key]}
-                  onChange={(event) => {
-                    setOdeParameters((previous) => ({
-                      ...previous,
-                      [selectedODE]: {
-                        ...previous[selectedODE],
-                        [key]: event.target.value,
-                      },
-                    }))
-                  }}
-                />
-              </div>
-            ))}
-
-            <div>
-              <label htmlFor="x_0">Initial value of x (x_0):</label>
-              <input
-              id="x_0"
-              type="text"
-              inputMode="decimal"
-              value={initialX}
-              onChange={(event) => setInitialX(event.target.value)}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="y_0">Initial value of y (y_0):</label>
-              <input
-              id="y_0"
-              type="text"
-              inputMode="decimal"
-              value={initialY}
-              onChange={(event) => setInitialY(event.target.value)}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="h">Step size (h):</label>
-              <input
-              id="h"
-              type="text"
-              inputMode="decimal"
-              value={stepSize}
-              onChange={(event) => setStepSize(event.target.value)}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="x_end">End value of x (x_end):</label>
-              <input
-              id="x_end"
-              type="text"
-              inputMode="decimal"
-              value={finalX}
-              onChange={(event) => setFinalX(event.target.value)}
-              />
-            </div>
-
-            <button type="submit">Calculate</button>
-          </form>
-        </section>
-
         <section className="ivp-list">
-          <h2>My IVPs</h2>
+          <div className="ivp-list-header">
+            <h2>My IVPs</h2>
+
+            <button
+              type="button"
+              className="add-ivp-button"
+              onClick={() => setIsEditorOpen(true)}
+              aria-label="Add IVP"
+              title="Add IVP"
+            >
+              +
+            </button>
+          </div>
 
           {ivps.length === 0 ? (
             <p>No IVPs created yet.</p>
           ) : (
             ivps.map(ivp => (
-              <div key={ivp.id} className="ivp-entry">
-                <h3>
-                  {odePresets[ivp.ode].label} (ID: {ivp.id.slice(0, 8)})
-                </h3>
+              <div
+                key={ivp.id}
+                className={`ivp-entry ${
+                  selectedIVPId === ivp.id ? 'selected' : ''
+                }`}
+                onMouseEnter={() => setHoveredIVPId(ivp.id)}
+                onMouseLeave={() => setHoveredIVPId(null)}
+                onClick={() => selectIVP(ivp.id)}
+              >
+                <div className="ivp-entry-header">
+                  <h3>{odePresets[ivp.ode].label}</h3>
 
-                <p>
-                  Parameters: {JSON.stringify(ivp.parameters)}
-                </p>
+                  <div className="ivp-entry-actions">
+                    <button
+                      type="button"
+                      aria-label="Edit IVP"
+                      title="Edit IVP"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        editIVP(ivp.id)
+                      }}
+                    >
+                      ✏️
+                    </button>
+                    <span> </span>
+                    <button
+                      type="button"
+                      aria-label="Delete IVP"
+                      title="Delete IVP"
+                      onClick={(event) => {
+                        event.stopPropagation()
+                        deleteIVP(ivp.id)
+                      }}
+                    >
+                      🗑️
+                    </button>
+                  </div>
+                </div>
 
-                <p>
-                  Initial conditions: ({ivp.initialX}, {ivp.initialY})
-                </p>
+                <div className="ivp-equation">
+                  <BlockMath math={getIVPEquation(ivp)} />
+                </div>
 
-                <button onClick={() => calculateIVP(ivp.id)}>
-                  Recalculate
-                </button>
-
-                <button onClick={() => toggleIVPVisibility(ivp.id)}>
-                  {ivp.visible ? 'Hide' : 'Show'}
-                </button>
-
-                <button onClick={() => deleteIVP(ivp.id)}>
-                  Delete
-                </button>
+                <div className="ivp-entry-controls">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={ivp.visible}
+                      onChange={(event) => {
+                        event.stopPropagation()
+                        toggleIVPVisibility(ivp.id)
+                      }}
+                    />
+                    <span> Show</span>
+                  </label>
+                </div>
               </div>
             ))
           )}
@@ -349,17 +365,134 @@ function App() {
           {ivps.filter(ivp => ivp.visible && ivp.points !== null).length === 0 ? (
             <p>Add an IVP to generate a graph.</p>
           ) : (
-            ivps
-              .filter(ivp => ivp.visible && ivp.points !== null)
-              .map(ivp => (
-                <div key={ivp.id}>
-                  <h3>{odePresets[ivp.ode].label}</h3>
-                  <SolutionPlot points={ivp.points!} />
-                </div>
-              ))
+            <SolutionPlot
+              ivps={ivps}
+              hoveredIVPId={hoveredIVPId}
+              selectedIVPId={selectedIVPId}
+            />
           )}
         </section>
       </div>
+
+      {isEditorOpen && (
+        <div className="editor-overlay">
+          <section className="calculator">
+            <div className="calculator-header">
+              <h1>{editingIVPId ? 'Edit IVP' : 'Add IVP'}</h1>
+              <button
+                type="button"
+                onClick={() => setIsEditorOpen(false)}
+                aria-label="Cancel"
+              >
+                ×
+              </button>
+            </div>
+
+            <form
+              className="calculator-form"
+              onSubmit={(event) => {
+                event.preventDefault()
+                saveIVP()
+              }}
+            >
+
+              <label htmlFor="ode">Select an ODE:</label>
+              <select
+                id="ode"
+                value={selectedODE}
+                onChange={(event) => setSelectedODE(event.target.value as ODEType)}
+              >
+                {Object.entries(odePresets).map(([key, preset]) => (
+                  <option key={key} value={key}>
+                    {preset.label}
+                  </option>
+                ))}
+              </select>
+
+              <BlockMath math={selectedPreset.equation} />
+
+              <label htmlFor="method">Select a solving method:</label>
+              <select
+                id="method"
+                value={selectedMethod}
+                onChange={(event) => setSelectedMethod(event.target.value)}
+              >
+                <option value="euler-method">Euler Method</option>
+                <option value="heun-method">Heun Method</option>
+                <option value="rk4-method">Runge-Kutta 4</option>
+              </select>
+
+              {Object.entries(selectedPreset.parameters).map(([key, parameter]) => (
+                <div key={key}>
+                  <label htmlFor={key}>{parameter.label}:</label>
+                  <input
+                    id={key}
+                    type="text"
+                    inputMode="decimal"
+                    value={currentParameters[key]}
+                    onChange={(event) => {
+                      setOdeParameters((previous) => ({
+                        ...previous,
+                        [selectedODE]: {
+                          ...previous[selectedODE],
+                          [key]: event.target.value,
+                        },
+                      }))
+                    }}
+                  />
+                </div>
+              ))}
+
+              <div>
+                <label htmlFor="x_0">Initial value of x (x_0):</label>
+                <input
+                id="x_0"
+                type="text"
+                inputMode="decimal"
+                value={initialX}
+                onChange={(event) => setInitialX(event.target.value)}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="y_0">Initial value of y (y_0):</label>
+                <input
+                id="y_0"
+                type="text"
+                inputMode="decimal"
+                value={initialY}
+                onChange={(event) => setInitialY(event.target.value)}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="h">Step size (h):</label>
+                <input
+                id="h"
+                type="text"
+                inputMode="decimal"
+                value={stepSize}
+                onChange={(event) => setStepSize(event.target.value)}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="x_end">End value of x (x_end):</label>
+                <input
+                id="x_end"
+                type="text"
+                inputMode="decimal"
+                value={finalX}
+                onChange={(event) => setFinalX(event.target.value)}
+                />
+              </div>
+              <button type="submit">
+                {editingIVPId ? 'Save Changes' : 'Calculate'}
+              </button>
+            </form>
+          </section>
+        </div>
+      )}
     </Layout>
     
   )
