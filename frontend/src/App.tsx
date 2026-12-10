@@ -3,52 +3,51 @@ import { BlockMath } from 'react-katex'
 import Layout from './components/Layout'
 import './App.css'
 import SolutionPlot from './components/SolutionPlot'
+import { odePresets, type ODEType } from './data/odePresets'
 
-const odePresets = {
-  'exponential': {
-    label: 'Exponential',
-    equation: String.raw`\frac{dy}{dx}=ky`,
-    parameters: {
-      k: { label: 'Growth/decay rate (k)', defaultValue: 1 },
-    },
-  },
-  'logistic': {
-    label: 'Logistic Growth',
-    equation: String.raw`\frac{dy}{dx}=ry\left(1-\frac{y}{K}\right)`,
-    parameters: {
-      r: { label: 'Growth rate (r)', defaultValue: 1 },
-      K: { label: 'Carrying capacity (K)', defaultValue: 100 },
-    },
-  },
-  'newton': {
-    label: 'Newton\'s law of cooling',
-    equation: String.raw`\frac{dy}{dx}=-k(y-T_a)`,
-    parameters: {
-      k: { label: 'Cooling rate (k)', defaultValue: 1 },
-      T_a: { label: 'Equilibrium temperature (T_a)', defaultValue: 25 },
-    },
-  },
-  'quadratic': {
-    label: 'Quadratic growth',
-    equation: String.raw`\frac{dy}{dx}=y^2`,
-    parameters: {}
-  },
-  'gompertz': {
-    label: 'Gompertz growth',
-    equation: String.raw`\frac{dy}{dx}=ry\ln\left(\frac{K}{y}\right)`,
-    parameters: {
-      r: { label: 'Growth rate (r)', defaultValue: 1 },
-      K: { label: 'Carrying capacity (K)', defaultValue: 100 },
-    },
-  },
-  'reciprocal': {
-    label: 'Reciprocal',
-    equation: String.raw`\frac{dy}{dx}=\frac{1}{x}`,
-    parameters: {}
-  }
+interface IVPEntry {
+  id: string
+  ode: ODEType
+  parameters: Record<string, number>
+  initialX: number
+  initialY: number
+  method: string
+  stepSize: number
+  finalX: number
+  points: [number, number][] | null
+  visible: boolean
 }
 
-type ODEType = keyof typeof odePresets
+function validateIVP(ivp: IVPEntry): boolean {
+  if (Object.values(ivp.parameters).some(value => !Number.isFinite(value))) {
+    alert('Invalid ODE parameters.')
+    return false
+  }
+
+  const { initialX, initialY, stepSize, finalX } = ivp
+
+  if (![initialX, initialY, stepSize, finalX].every(Number.isFinite)) {
+    alert('All numerical inputs must be finite.')
+    return false
+  }
+
+  if (finalX <= initialX) {
+    alert('Final value of x must be greater than initial value of x.')
+    return false
+  }
+
+  if (stepSize < 0.001 || stepSize > 1) {
+    alert('Step size must be between 0.001 and 1.')
+    return false
+  }
+
+  if (stepSize > finalX - initialX) {
+    alert('Step size must not be bigger than the interval.')
+    return false
+  }
+
+  return true
+}
 
 function getInitialParameters() {
   return Object.fromEntries(
@@ -79,69 +78,66 @@ function App() {
   const [initialY, setInitialY] = useState('1')
   const [stepSize, setStepSize] = useState('0.1')
   const [finalX, setFinalX] = useState('1')
-
   const [odeParameters, setOdeParameters] = useState(getInitialParameters)
+  const [ivps, setIvps] = useState<IVPEntry[]>([])
   const currentParameters = odeParameters[selectedODE]
-
   const selectedPreset = odePresets[selectedODE]
 
-  const [points, setPoints] = useState<[number, number][] | null>(null)
-
-  async function handleCalculate() {
-    console.log({
-      ode: selectedODE,
-      parameters: currentParameters,
-      method: selectedMethod,
-      x_0: initialX,
-      y_0: initialY,
-      step_size: stepSize,
-      x_end: finalX
-    })
-
+  async function addIVP() {
     if (Object.values(currentParameters).some(value => value.trim() === '')) {
       alert('Please fill in all parameters.')
       return
     }
 
-    const numericParameters = Object.fromEntries(
-      Object.entries(currentParameters).map(([key, value]) => [
-        key,
-        Number(value),
-      ])
+    const newIVP: IVPEntry = {
+      id: crypto.randomUUID(),
+      ode: selectedODE,
+      parameters: Object.fromEntries(
+        Object.entries(currentParameters).map(([key, value]) => [
+          key,
+          Number(value),
+        ])
+      ),
+      initialX: Number(initialX),
+      initialY: Number(initialY),
+      method: selectedMethod,
+      stepSize: Number(stepSize),
+      finalX: Number(finalX),
+      points: null,
+      visible: true,
+    }
+
+    if (!validateIVP(newIVP)) return
+
+    setIvps(previous => [...previous, newIVP])
+
+    await calculateIVPEntry(newIVP)
+  }
+
+  function updateIVP(id: string, changes: Partial<IVPEntry>) {
+    setIvps(previous =>
+      previous.map(ivp =>
+        ivp.id === id ? { ...ivp, ...changes } : ivp
+      )
     )
+  }
 
-    if (Object.values(numericParameters).some(value => !Number.isFinite(value))) {
-      alert('Please enter valid numbers for all ODE parameters.')
-      return
-    }
+  function deleteIVP(id: string) {
+    setIvps(previous => previous.filter(ivp => ivp.id !== id))
+  }
 
-    const numericInputs = {
-      initialX,
-      initialY,
-      finalX,
-    }
+  function toggleIVPVisibility(id: string) {
+    setIvps(previous =>
+      previous.map(ivp =>
+        ivp.id === id
+          ? { ...ivp, visible: !ivp.visible }
+          : ivp
+      )
+    )
+  }
 
-    if (Object.values(numericInputs).some(value => value.trim() === '' || !Number.isFinite(Number(value)))) {
-      alert('Please enter valid numbers for all initial and final values.')
-      return
-    }
-
-    if (Number(finalX) <= Number(initialX)) {
-      alert('Final value of x must be greater than initial value of x.')
-      return
-    }
-
-    const h = Number(stepSize)
-
-    if (!Number.isFinite(h) || h < 0.001 || h > 1) {
-      alert('Step size must be between 0.001 and 1.')
-      return
-    }
-
-    if (h > Number(finalX) - Number(initialX)) {
-      alert('Step size must not be bigger than the interval.')
-      return
-    }
+  async function calculateIVPEntry(ivp: IVPEntry) {
+    if (!validateIVP(ivp)) return
 
     try {
       const csrfResponse = await fetch('/explorer/api/csrf/', {
@@ -168,13 +164,13 @@ function App() {
           'X-CSRFToken': csrfToken,
         },
         body: JSON.stringify({
-          ode: selectedODE,
-          method: selectedMethod,
-          initial_x: Number(initialX),
-          initial_y: Number(initialY),
-          step_size: h,
-          x_end: Number(finalX),
-          parameters: numericParameters,
+          ode: ivp.ode,
+          method: ivp.method,
+          initial_x: ivp.initialX,
+          initial_y: ivp.initialY,
+          step_size: ivp.stepSize,
+          x_end: ivp.finalX,
+          parameters: ivp.parameters,
         }),
       })
 
@@ -185,13 +181,20 @@ function App() {
         return
       }
 
-      setPoints(result.points)
+      updateIVP(ivp.id, { points: result.points })
 
     } catch (error) {
       console.error('API request failed:', error)
       alert('Unable to connect to the server.')
     }
+  }
 
+  async function calculateIVP(id: string) {
+    const ivp = ivps.find(item => item.id === id)
+
+    if (!ivp) return
+
+    await calculateIVPEntry(ivp)
   }
 
   return (
@@ -205,7 +208,7 @@ function App() {
             className="calculator-form"
             onSubmit={(event) => {
               event.preventDefault()
-              handleCalculate()
+              addIVP()
             }}
           >
 
@@ -215,12 +218,11 @@ function App() {
               value={selectedODE}
               onChange={(event) => setSelectedODE(event.target.value as ODEType)}
             >
-              <option value="exponential">Exponential Growth or Decay</option>
-              <option value="logistic">Logistic Growth</option>
-              <option value="newton">Newton's Law of Cooling</option>
-              <option value="quadratic">Quadratic Growth</option>
-              <option value="gompertz">Gompertz Growth</option>
-              <option value="reciprocal">Reciprocal</option>
+              {Object.entries(odePresets).map(([key, preset]) => (
+                <option key={key} value={key}>
+                  {preset.label}
+                </option>
+              ))}
             </select>
 
             <BlockMath math={selectedPreset.equation} />
@@ -305,13 +307,56 @@ function App() {
           </form>
         </section>
 
-        <section className="plot-panel">
-          <h2>Numerical Solution</h2>
+        <section className="ivp-list">
+          <h2>My IVPs</h2>
 
-          {points === null ? (
-            <p>Enter your parameters and click Calculate to generate a graph.</p>
+          {ivps.length === 0 ? (
+            <p>No IVPs created yet.</p>
           ) : (
-            <SolutionPlot points={points} />
+            ivps.map(ivp => (
+              <div key={ivp.id} className="ivp-entry">
+                <h3>
+                  {odePresets[ivp.ode].label} (ID: {ivp.id.slice(0, 8)})
+                </h3>
+
+                <p>
+                  Parameters: {JSON.stringify(ivp.parameters)}
+                </p>
+
+                <p>
+                  Initial conditions: ({ivp.initialX}, {ivp.initialY})
+                </p>
+
+                <button onClick={() => calculateIVP(ivp.id)}>
+                  Recalculate
+                </button>
+
+                <button onClick={() => toggleIVPVisibility(ivp.id)}>
+                  {ivp.visible ? 'Hide' : 'Show'}
+                </button>
+
+                <button onClick={() => deleteIVP(ivp.id)}>
+                  Delete
+                </button>
+              </div>
+            ))
+          )}
+        </section>
+
+        <section className="plot-panel">
+          <h2>Numerical Solutions</h2>
+
+          {ivps.filter(ivp => ivp.visible && ivp.points !== null).length === 0 ? (
+            <p>Add an IVP to generate a graph.</p>
+          ) : (
+            ivps
+              .filter(ivp => ivp.visible && ivp.points !== null)
+              .map(ivp => (
+                <div key={ivp.id}>
+                  <h3>{odePresets[ivp.ode].label}</h3>
+                  <SolutionPlot points={ivp.points!} />
+                </div>
+              ))
           )}
         </section>
       </div>
