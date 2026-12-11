@@ -1,6 +1,6 @@
 from django.shortcuts import render
 from django.http import HttpResponse, JsonResponse
-import json
+import json, numpy as np
 from .registry import METHODS, ODES
 from django.views.decorators.csrf import ensure_csrf_cookie
 
@@ -37,16 +37,19 @@ def api_calculate(request):
             raise ValueError("Unknown numerical method.")
 
         # Construct the ODE and select the numerical method
+        if not isinstance(parameters, dict):
+            raise ValueError("Parameters must be an object.")
+
         ode_class = ODES[ode_name]
         ode = ode_class(parameters)
         method = METHODS[method_name]
 
         # Validate ODE-specific parameters
-        if not isinstance(parameters, dict):
-            raise ValueError("Parameters must be an object.")
-        
         if set(parameters) != ode_class.parameter_names:
             raise ValueError("Invalid ODE parameters.")
+
+        if isinstance(initial_y, list):
+            initial_y = np.asarray(initial_y, dtype=float)
 
         # Calculate solution
         points = method(
@@ -56,6 +59,12 @@ def api_calculate(request):
             step_size,
             x_end
         )
+
+        # Convert NumPy arrays into JSON-compatible lists
+        points = [
+            (x, y.tolist() if isinstance(y, np.ndarray) else y)
+            for x, y in points
+        ]
 
         return JsonResponse({"points": points})
 

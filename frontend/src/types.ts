@@ -1,6 +1,6 @@
 import type { ODEType } from './data/odePresets'
 
-export type Point = [number, number]
+export type Point = [number, number | number[]]
 
 export interface IVPEntry {
   id: string
@@ -8,9 +8,11 @@ export interface IVPEntry {
   parameters: Record<string, number>
   initialX: number
   initialY: number
+  initialDy?: number
   method: string
   stepSize: number
   finalX: number
   points: [number, number][] | null
-  visible: boolean
+  visibleY: boolean
+  visibleDy: boolean
 }
