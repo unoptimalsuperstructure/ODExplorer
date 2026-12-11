@@ -3,7 +3,7 @@ import { BlockMath } from 'react-katex'
 import Layout from './components/Layout'
 import './App.css'
 import SolutionPlot from './components/SolutionPlot'
-import { odePresets, type ODEType } from './data/odePresets'
+import { odePresets, forcingPresets, type ODEType, type ForcingType } from './data/odePresets'
 import type { IVPEntry } from './types'
 
 function validateIVP(ivp: IVPEntry): boolean {
@@ -45,6 +45,23 @@ function validateIVP(ivp: IVPEntry): boolean {
   return true
 }
 
+function getForcingEquation(ivp: IVPEntry): string | undefined {
+  if (!ivp.forcing) return undefined
+
+  const preset = forcingPresets[ivp.forcing.type as ForcingType]
+
+  let equation = preset.equation.split('=')[1]
+
+  for (const [key, value] of Object.entries(ivp.forcing.parameters)) {
+    equation = equation.replace(
+      new RegExp(`\\b${key}\\b`, 'g'),
+      String(value)
+    )
+  }
+
+  return equation
+}
+
 function getIVPEquation(ivp: IVPEntry): string {
   let equation = odePresets[ivp.ode].equation
 
@@ -55,9 +72,25 @@ function getIVPEquation(ivp: IVPEntry): string {
     )
 
     equation = equation.replace(pattern, String(value))
+    
+    const forcingEquation = getForcingEquation(ivp)
+
+    if (forcingEquation) {
+      equation = equation.replace('f(x)', forcingEquation)
+    }
   }
 
-  return `${equation},\\quad y(${ivp.initialX})=${ivp.initialY}`
+  const initialConditions = [
+    `y(${ivp.initialX})=${ivp.initialY}`,
+  ]
+
+  if (odePresets[ivp.ode].order >= 2) {
+    initialConditions.push(
+      `y'(${ivp.initialX})=${ivp.initialDy ?? 0}`
+    )
+  }
+
+  return `${equation},\\quad ${initialConditions.join(',\\quad ')}`
 }
 
 function getInitialParameters() {
@@ -65,10 +98,12 @@ function getInitialParameters() {
     Object.entries(odePresets).map(([ode, preset]) => [
       ode,
       Object.fromEntries(
-        Object.entries(preset.parameters).map(([key, parameter]) => [
-          key,
-          parameter.defaultValue.toString()
-        ])
+        Object.entries(preset.parameters)
+          .filter(([, parameter]) => parameter.type === 'number')
+          .map(([key, parameter]) => [
+            key,
+            parameter.defaultValue.toString()
+          ])
       ),
     ])
   )
@@ -85,6 +120,15 @@ function getCookie(name: string): string | null {
 function App() {
   const [selectedODE, setSelectedODE] = useState<ODEType>('exponential')
   const [selectedMethod, setSelectedMethod] = useState('euler-method')
+  const [selectedForcing, setSelectedForcing] = useState<ForcingType>('polynomial')
+  const [forcingParameters, setForcingParameters] = useState<Record<string, string>>(
+    () =>
+      Object.fromEntries(
+        Object.entries(forcingPresets.polynomial.parameters).map(
+          ([key, parameter]) => [key, String(parameter.defaultValue)]
+        )
+      )
+  )
   const [initialX, setInitialX] = useState('0')
   const [initialY, setInitialY] = useState('1')
   const [initialDy, setInitialDy] = useState('0')
@@ -120,6 +164,24 @@ function App() {
       return
     }
 
+    const numericForcingParameters = Object.fromEntries(
+      Object.entries(forcingParameters).map(([key, value]) => [
+        key,
+        Number(value),
+      ])
+    )
+
+    if (selectedODE === 'second-order-linear') {
+      if (
+        Object.values(forcingParameters).some(
+          (value) => value.trim() === '' || !Number.isFinite(Number(value))
+        )
+      ) {
+        alert('Please enter valid forcing parameters.')
+        return
+      }
+    }
+
     const existingIVP = editingIVPId
       ? ivps.find(ivp => ivp.id === editingIVPId)
       : undefined
@@ -139,6 +201,17 @@ function App() {
       initialY: Number(initialY),
       initialDy: odePresets[selectedODE].order >= 2
         ? Number(initialDy)
+        : undefined,
+      forcing: selectedODE === 'second-order-linear'
+        ? {
+            type: selectedForcing,
+            parameters: Object.fromEntries(
+              Object.entries(numericForcingParameters).map(([key, value]) => [
+                key,
+                Number(value),
+              ])
+            ),
+          }
         : undefined,
       method: selectedMethod,
       stepSize: Number(stepSize),
@@ -193,6 +266,35 @@ function App() {
 
     setSelectedODE(ivp.ode)
     setSelectedMethod(ivp.method)
+    if (ivp.forcing) {
+      const forcingType = ivp.forcing.type as ForcingType
+
+      setSelectedForcing(forcingType)
+
+      setForcingParameters(
+        Object.fromEntries(
+          Object.entries(forcingPresets[forcingType].parameters).map(
+            ([key, parameter]) => [
+              key,
+              String(
+                ivp.forcing?.parameters[key] ?? parameter.defaultValue
+              ),
+            ]
+          )
+        )
+      )
+    } else {
+      // Reset to the default forcing function
+      setSelectedForcing('polynomial')
+
+      setForcingParameters(
+        Object.fromEntries(
+          Object.entries(forcingPresets.polynomial.parameters).map(
+            ([key, parameter]) => [key, String(parameter.defaultValue)]
+          )
+        )
+      )
+    }
     setInitialX(String(ivp.initialX))
     setInitialY(String(ivp.initialY))
     setInitialDy(String(ivp.initialDy ?? 0))
@@ -275,6 +377,7 @@ function App() {
           step_size: ivp.stepSize,
           x_end: ivp.finalX,
           parameters: ivp.parameters,
+          forcing: ivp.forcing,
         }),
       })
 
@@ -459,23 +562,80 @@ function App() {
               {Object.entries(selectedPreset.parameters).map(([key, parameter]) => (
                 <div key={key}>
                   <label htmlFor={key}>{parameter.label}:</label>
-                  <input
-                    id={key}
-                    type="text"
-                    inputMode="decimal"
-                    value={currentParameters[key]}
-                    onChange={(event) => {
-                      setOdeParameters((previous) => ({
-                        ...previous,
-                        [selectedODE]: {
-                          ...previous[selectedODE],
-                          [key]: event.target.value,
-                        },
-                      }))
-                    }}
-                  />
+
+                  {parameter.type === 'number' ? (
+                    <input
+                      id={key}
+                      type="text"
+                      inputMode="decimal"
+                      value={currentParameters[key]}
+                      onChange={(event) => {
+                        setOdeParameters((previous) => ({
+                          ...previous,
+                          [selectedODE]: {
+                            ...previous[selectedODE],
+                            [key]: event.target.value,
+                          },
+                        }))
+                      }}
+                    />
+                  ) : parameter.type === 'select' ? (
+                    <select
+                      id={key}
+                      value={selectedForcing}
+                      onChange={(event) => {
+                        const forcing = event.target.value as ForcingType
+
+                        setSelectedForcing(forcing)
+
+                        setForcingParameters(
+                          Object.fromEntries(
+                            Object.entries(forcingPresets[forcing].parameters).map(
+                              ([key, parameter]) => [key, String(parameter.defaultValue)]
+                            )
+                          )
+                        )
+                      }}
+                    >
+                      {parameter.options.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
+                  ) : null}
                 </div>
               ))}
+
+              {selectedODE === 'second-order-linear' && (
+                <div>
+                  <BlockMath
+                    math={forcingPresets[selectedForcing].equation}
+                  />
+
+                  {Object.entries(
+                    forcingPresets[selectedForcing].parameters
+                  ).map(([key, parameter]) => (
+                    <div key={key}>
+                      <label htmlFor={`forcing-${key}`}>
+                        {parameter.label}:
+                      </label>
+                      <input
+                        id={`forcing-${key}`}
+                        type="text"
+                        inputMode="decimal"
+                        value={forcingParameters[key]}
+                        onChange={(event) => {
+                          setForcingParameters((previous) => ({
+                            ...previous,
+                            [key]: event.target.value,
+                          }))
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div>
                 <label htmlFor="x_0">Initial value of x (x_0):</label>

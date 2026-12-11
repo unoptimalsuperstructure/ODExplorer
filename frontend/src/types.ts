@@ -9,10 +9,41 @@ export interface IVPEntry {
   initialX: number
   initialY: number
   initialDy?: number
+  forcing?: {
+    type: string
+    parameters: Record<string, number>
+  }
   method: string
   stepSize: number
   finalX: number
-  points: [number, number][] | null
+  points: Point[] | null
   visibleY: boolean
   visibleDy: boolean
+}
+
+export interface NumberParameter {
+  type: 'number'
+  label: string
+  defaultValue: number
+}
+
+export interface SelectParameter {
+  type: 'select'
+  label: string
+  defaultValue: string
+  options: {
+    value: string
+    label: string
+  }[]
+}
+
+export type ParameterDefinition =
+  | NumberParameter
+  | SelectParameter
+
+export interface ODEPreset {
+  label: string
+  equation: string
+  order: number
+  parameters: Record<string, ParameterDefinition>
 }

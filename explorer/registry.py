@@ -5,7 +5,8 @@ from .odes import (
     QuadraticODE,
     GompertzODE,
     ReciprocalODE,
-    HarmonicOscillatorODE
+    SecondOrderLinearODE,
+    BesselODE
 )
 
 from .solver import (
@@ -22,7 +23,8 @@ ODES = {
     "quadratic": QuadraticODE,
     "gompertz": GompertzODE,
     "reciprocal": ReciprocalODE,
-    "harmonic-oscillator": HarmonicOscillatorODE
+    "second-order-linear": SecondOrderLinearODE,
+    "bessel": BesselODE
 }
 
 
