@@ -1,9 +1,8 @@
+import numpy as np
 from math import trunc, isfinite
 
 def validate_inputs(x0, y0, h, x_end):
-    values = (x0, y0, h, x_end)
-
-    if not all(isfinite(value) for value in values):
+    if not all(isfinite(value) for value in (x0, h, x_end)):
         raise ValueError("All numerical inputs must be finite.")
     if x_end <= x0:
         raise ValueError("x_end must be greater than x0.")
@@ -13,47 +12,58 @@ def validate_inputs(x0, y0, h, x_end):
         raise ValueError("Step size cannot exceed the integration interval.")
 
 def euler_method(f, x0, y0, h, x_end):
+    y0 = np.asarray(y0, dtype=float)
     validate_inputs(x0, y0, h, x_end)
     
-    result = [(x0, y0)]
+    result = [(x0, y0.copy())]
     n_steps = trunc((x_end - x0) / h)
 
     for _ in range(n_steps):
         y0 += h * f(x0, y0)
+        if not np.all(np.isfinite(y0)):
+            raise ValueError("Numerical solution overflowed.")
         x0 = round(x0 + h, 10)
-        result.append((x0, y0))
+        result.append((x0, y0.copy()))
 
     if (x_end != x0):
         h = x_end - x0
         y0 += h * f(x0, y0)
-        result.append((x_end, y0))
+        if not np.all(np.isfinite(y0)):
+            raise ValueError("Numerical solution overflowed.")
+        result.append((x_end, y0.copy()))
 
     return result
 
 def heun_method(f, x0, y0, h, x_end):
+    y0 = np.asarray(y0, dtype=float)
     validate_inputs(x0, y0, h, x_end)
-
-    result = [(x0, y0)]
+        
+    result = [(x0, y0.copy())]
     n_steps = trunc((x_end - x0) / h)
     
     for _ in range(n_steps):
         z = y0 + h * f(x0, y0)
         y0 += h/2 * (f(x0, y0) + f(x0 + h, z))
+        if not np.all(np.isfinite(y0)):
+            raise ValueError("Numerical solution overflowed.")
         x0 = round(x0 + h, 10)
-        result.append((x0, y0))
+        result.append((x0, y0.copy()))
 
     if (x_end != x0):
         h = x_end - x0
         z = y0 + h * f(x0, y0)
         y0 += h/2 * (f(x0, y0) + f(x0 + h, z))
-        result.append((x_end, y0))
+        if not np.all(np.isfinite(y0)):
+            raise ValueError("Numerical solution overflowed.")
+        result.append((x_end, y0.copy()))
     
     return result
 
 def rk4_method(f, x0, y0, h, x_end):
+    y0 = np.asarray(y0, dtype=float)
     validate_inputs(x0, y0, h, x_end)
-    
-    result = [(x0, y0)]
+            
+    result = [(x0, y0.copy())]
     n_steps = trunc((x_end - x0) / h)
     
     for _ in range(n_steps):
@@ -62,8 +72,10 @@ def rk4_method(f, x0, y0, h, x_end):
         k3 = f(x0 + h/2, y0 + k2 * h/2)
         k4 = f(x0 + h, y0 + h * k3)
         y0 += h/6 * (k1 + 2 * k2 + 2 * k3 + k4)
+        if not np.all(np.isfinite(y0)):
+            raise ValueError("Numerical solution overflowed.")
         x0 = round(x0 + h, 10)
-        result.append((x0, y0))
+        result.append((x0, y0.copy()))
 
     if (x_end != x0):
         h = x_end - x0
@@ -72,6 +84,8 @@ def rk4_method(f, x0, y0, h, x_end):
         k3 = f(x0 + h/2, y0 + k2 * h/2)
         k4 = f(x0 + h, y0 + h * k3)
         y0 += h/6 * (k1 + 2 * k2 + 2 * k3 + k4)
-        result.append((x_end, y0))
+        if not np.all(np.isfinite(y0)):
+            raise ValueError("Numerical solution overflowed.")
+        result.append((x_end, y0.copy()))
     
     return result

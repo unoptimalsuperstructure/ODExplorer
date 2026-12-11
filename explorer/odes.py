@@ -1,3 +1,4 @@
+import numpy as np
 from math import log
 
 class ODE:
@@ -72,3 +73,10 @@ class ReciprocalODE(ODE):
 
     def derivative(self, x, y):
         return 1 / x
+
+
+class HarmonicOscillatorODE(ODE):
+    parameter_names = set()
+
+    def derivative(self, x, y):
+        return np.array([y[1], -y[0]])

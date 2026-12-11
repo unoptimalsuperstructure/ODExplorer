@@ -12,10 +12,18 @@ function validateIVP(ivp: IVPEntry): boolean {
     return false
   }
 
-  const { initialX, initialY, stepSize, finalX } = ivp
+  const { initialX, initialY, stepSize, finalX, initialDy } = ivp
 
   if (![initialX, initialY, stepSize, finalX].every(Number.isFinite)) {
     alert('All numerical inputs must be finite.')
+    return false
+  }
+
+  if (
+    odePresets[ivp.ode].order >= 2 &&
+    !Number.isFinite(initialDy)
+  ) {
+    alert('Initial derivative must be a finite number.')
     return false
   }
 
@@ -79,6 +87,7 @@ function App() {
   const [selectedMethod, setSelectedMethod] = useState('euler-method')
   const [initialX, setInitialX] = useState('0')
   const [initialY, setInitialY] = useState('1')
+  const [initialDy, setInitialDy] = useState('0')
   const [stepSize, setStepSize] = useState('0.1')
   const [finalX, setFinalX] = useState('1')
   const [odeParameters, setOdeParameters] = useState(getInitialParameters)
@@ -128,11 +137,15 @@ function App() {
       ),
       initialX: Number(initialX),
       initialY: Number(initialY),
+      initialDy: odePresets[selectedODE].order >= 2
+        ? Number(initialDy)
+        : undefined,
       method: selectedMethod,
       stepSize: Number(stepSize),
       finalX: Number(finalX),
       points: existingIVP?.points ?? null,
-      visible: existingIVP?.visible ?? true,
+      visibleY: existingIVP?.visibleY ?? true,
+      visibleDy: existingIVP?.visibleDy ?? true,
     }
 
     if (!validateIVP(updatedIVP)) return
@@ -182,6 +195,7 @@ function App() {
     setSelectedMethod(ivp.method)
     setInitialX(String(ivp.initialX))
     setInitialY(String(ivp.initialY))
+    setInitialDy(String(ivp.initialDy ?? 0))
     setStepSize(String(ivp.stepSize))
     setFinalX(String(ivp.finalX))
 
@@ -212,13 +226,15 @@ function App() {
     setIvps(previous => previous.filter(ivp => ivp.id !== id))
   }
 
-  function toggleIVPVisibility(id: string) {
+  function toggleIVPVisibility(id: string, component: 'y' | 'dy') {
     setIvps(previous =>
-      previous.map(ivp =>
-        ivp.id === id
-          ? { ...ivp, visible: !ivp.visible }
-          : ivp
-      )
+      previous.map(ivp => {
+        if (ivp.id !== id) return ivp
+
+        return component === 'y'
+          ? { ...ivp, visibleY: !ivp.visibleY }
+          : { ...ivp, visibleDy: !ivp.visibleDy }
+      })
     )
   }
 
@@ -253,7 +269,9 @@ function App() {
           ode: ivp.ode,
           method: ivp.method,
           initial_x: ivp.initialX,
-          initial_y: ivp.initialY,
+          initial_y: odePresets[ivp.ode].order >= 2
+            ? [ivp.initialY, ivp.initialDy ?? 0]
+            : ivp.initialY,
           step_size: ivp.stepSize,
           x_end: ivp.finalX,
           parameters: ivp.parameters,
@@ -345,15 +363,31 @@ function App() {
                   <label>
                     <input
                       type="checkbox"
-                      checked={ivp.visible}
+                      checked={ivp.visibleY}
                       onChange={(event) => {
                         event.stopPropagation()
-                        toggleIVPVisibility(ivp.id)
+                        toggleIVPVisibility(ivp.id, 'y')
                       }}
                     />
-                    <span> Show</span>
+                    <span> Show y</span>
                   </label>
                 </div>
+
+                {odePresets[ivp.ode].order >= 2 && (
+                  <div className="ivp-entry-controls">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={ivp.visibleDy}
+                        onChange={(event) => {
+                          event.stopPropagation()
+                          toggleIVPVisibility(ivp.id, 'dy')
+                        }}
+                      />
+                      <span> Show y′</span>
+                    </label>
+                  </div>
+                )}
               </div>
             ))
           )}
@@ -362,7 +396,7 @@ function App() {
         <section className="plot-panel">
           <h2>Numerical Solutions</h2>
 
-          {ivps.filter(ivp => ivp.visible && ivp.points !== null).length === 0 ? (
+          {ivps.filter(ivp => (ivp.visibleY || ivp.visibleDy) && ivp.points !== null).length === 0 ? (
             <p>Add an IVP to generate a graph.</p>
           ) : (
             <SolutionPlot
@@ -464,6 +498,19 @@ function App() {
                 onChange={(event) => setInitialY(event.target.value)}
                 />
               </div>
+
+              {odePresets[selectedODE].order >= 2 && (
+                <div>
+                  <label htmlFor="y'_0">Initial value of y' (y'_0):</label>
+                  <input
+                  id="y'_0"
+                  type="text"
+                  inputMode="decimal"
+                  value={initialDy}
+                  onChange={(event) => setInitialDy(event.target.value)}
+                  />
+                </div>
+              )}
 
               <div>
                 <label htmlFor="h">Step size (h):</label>
