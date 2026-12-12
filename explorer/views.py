@@ -1,8 +1,15 @@
 from django.shortcuts import render
 from django.http import HttpResponse, JsonResponse
-import json
+import json, numpy as np
 from .registry import METHODS, ODES
 from django.views.decorators.csrf import ensure_csrf_cookie
+from .odes import PolynomialForcing, TrigonometricForcing, ExponentialForcing
+
+FORCING_FUNCTIONS = {
+    "polynomial": PolynomialForcing,
+    "trigonometric": TrigonometricForcing,
+    "exponential": ExponentialForcing,
+}
 
 # Create your views here.
 
@@ -28,6 +35,20 @@ def api_calculate(request):
         step_size = data["step_size"]
         x_end = data["x_end"]
         parameters = data["parameters"]
+        forcing_data = data.get("forcing")
+
+        forcing = None
+
+        if ode_name == "second-order-linear":
+            forcing_data = data["forcing"]
+
+            forcing_type = forcing_data["type"]
+            forcing_parameters = forcing_data["parameters"]
+
+            if forcing_type not in FORCING_FUNCTIONS:
+                raise ValueError("Unknown forcing function.")
+
+            forcing = FORCING_FUNCTIONS[forcing_type](forcing_parameters)
 
         # Validate ODE and method identifiers
         if ode_name not in ODES:
@@ -37,16 +58,22 @@ def api_calculate(request):
             raise ValueError("Unknown numerical method.")
 
         # Construct the ODE and select the numerical method
+        if not isinstance(parameters, dict):
+            raise ValueError("Parameters must be an object.")
+
         ode_class = ODES[ode_name]
-        ode = ode_class(parameters)
+        if ode_name == "second-order-linear":
+            ode = ode_class(parameters, forcing=forcing)
+        else:
+            ode = ode_class(parameters)
         method = METHODS[method_name]
 
         # Validate ODE-specific parameters
-        if not isinstance(parameters, dict):
-            raise ValueError("Parameters must be an object.")
-        
         if set(parameters) != ode_class.parameter_names:
             raise ValueError("Invalid ODE parameters.")
+
+        if isinstance(initial_y, list):
+            initial_y = np.asarray(initial_y, dtype=float)
 
         # Calculate solution
         points = method(
@@ -56,6 +83,12 @@ def api_calculate(request):
             step_size,
             x_end
         )
+
+        # Convert NumPy arrays into JSON-compatible lists
+        points = [
+            (x, y.tolist() if isinstance(y, np.ndarray) else y)
+            for x, y in points
+        ]
 
         return JsonResponse({"points": points})
 
