@@ -66,18 +66,22 @@ function getIVPEquation(ivp: IVPEntry): string {
   let equation = odePresets[ivp.ode].equation
 
   for (const [parameter, value] of Object.entries(ivp.parameters)) {
-    const pattern = new RegExp(
-      String.raw`(?<![A-Za-z\\])${parameter}(?![A-Za-z])`,
-      'g'
-    )
+    if (parameter === 'nu') {
+      equation = equation.replaceAll(String.raw`\nu`, String(value))
+    } else {
+      const pattern = new RegExp(
+        String.raw`(?<![A-Za-z\\])${parameter}(?![A-Za-z])`,
+        'g'
+      )
 
-    equation = equation.replace(pattern, String(value))
-    
-    const forcingEquation = getForcingEquation(ivp)
-
-    if (forcingEquation) {
-      equation = equation.replace('f(x)', forcingEquation)
+      equation = equation.replace(pattern, String(value))
     }
+  }
+
+  const forcingEquation = getForcingEquation(ivp)
+
+  if (forcingEquation) {
+    equation = equation.replace('f(x)', forcingEquation)
   }
 
   const initialConditions = [
@@ -407,7 +411,10 @@ function App() {
             <button
               type="button"
               className="add-ivp-button"
-              onClick={() => setIsEditorOpen(true)}
+              onClick={() => {
+                setEditingIVPId(null)
+                setIsEditorOpen(true)
+              }}
               aria-label="Add IVP"
               title="Add IVP"
             >
@@ -518,7 +525,10 @@ function App() {
               <h1>{editingIVPId ? 'Edit IVP' : 'Add IVP'}</h1>
               <button
                 type="button"
-                onClick={() => setIsEditorOpen(false)}
+                onClick={() => {
+                  setEditingIVPId(null)
+                  setIsEditorOpen(false)
+                }}
                 aria-label="Cancel"
               >
                 ×

@@ -2,7 +2,7 @@ import numpy as np
 from math import trunc, isfinite
 
 def validate_inputs(x0, y0, h, x_end):
-    if not all(isfinite(value) for value in (x0, h, x_end)):
+    if not all(isfinite(value) for value in (x0, h, x_end)) or not np.all(np.isfinite(y0)):
         raise ValueError("All numerical inputs must be finite.")
     if x_end <= x0:
         raise ValueError("x_end must be greater than x0.")
