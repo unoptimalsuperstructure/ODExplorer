@@ -94,19 +94,13 @@ This separation is particularly important for future development. Numerical meth
 
 ## 4. Future Extensibility
 
-The initial implementation focuses on first-order ODEs and numerical methods such as:
+The current implementation focuses on first-order and second-order ODEs and numerical methods such as:
 
 - Euler's method
 - Heun's method (Improved Euler)
 - Fourth-order Runge-Kutta (RK4)
 
-However, the architecture is intended to accommodate further mathematical functionality.
-
-One possible extension is support for higher-order ODEs and systems of first-order ODEs.
-
-Higher-order ODEs can be reformulated as systems of first-order equations. Numerical methods such as Euler, Heun and RK4 can then operate on vector-valued states rather than individual scalar values.
-
-This provides a natural direction for extending the existing numerical engine without requiring an entirely separate implementation of each numerical method.
+Higher-order ODEs are reformulated as systems of first-order equations. Numerical methods such as Euler, Heun and RK4 then operate on vector-valued states rather than individual scalar values.
 
 Additional possibilities include symbolic differentiation, more advanced numerical solvers and further scientific-computing functionality through Python libraries.
 
