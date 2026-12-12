@@ -83,6 +83,8 @@ class ForcingFunction:
 
     def __init__(self, parameters=None):
         parameters = parameters or {}
+        if not all(isfinite(param) for param in parameters):
+            raise ValueError("All numerical inputs must be finite.")
         self.set_parameters(parameters)
 
     def set_parameters(self, parameters):
@@ -91,6 +93,8 @@ class ForcingFunction:
                 f"Expected parameters {self.parameter_names}, "
                 f"got {set(parameters.keys())}"
             )
+        if not all(isfinite(param) for param in parameters):
+            raise ValueError("All numerical inputs must be finite.")
 
         self.parameters = parameters.copy()
 

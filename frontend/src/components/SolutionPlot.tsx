@@ -22,7 +22,13 @@ function SolutionPlot({
   selectedIVPId,
 }: SolutionPlotProps) {
   const traces = ivps
-    .filter(ivp => (ivp.visibleY || ivp.visibleDy) && ivp.points !== null)
+    .filter(ivp =>
+      ivp.points !== null &&
+      (
+        ivp.visibleY ||
+        (odePresets[ivp.ode].order >= 2 && ivp.visibleDy)
+      )
+    )
     .flatMap(ivp => {
       const displayPoints = downsamplePoints(ivp.points!, 1000)
 
@@ -63,14 +69,12 @@ function SolutionPlot({
         },
       }
 
+      const isSecondOrder = odePresets[ivp.ode].order >= 2
+
       return [
         ...(ivp.visibleY ? [yTrace] : []),
-        ...(ivp.visibleDy ? [dyTrace] : []),
+        ...(isSecondOrder && ivp.visibleDy ? [dyTrace] : []),
       ]
-
-      return odePresets[ivp.ode].order >= 2
-        ? [yTrace, dyTrace]
-        : [yTrace]
     })
 
   return (
