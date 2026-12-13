@@ -1,9 +1,23 @@
 import numpy as np
 from math import trunc, isfinite
+from numbers import Real
+
+def validate_number(value):
+    if isinstance(value, bool) or not isinstance(value, Real):
+        raise ValueError("All numerical inputs must be real numbers.")
 
 def validate_inputs(x0, y0, h, x_end):
-    if not all(isfinite(value) for value in (x0, h, x_end)) or not np.all(np.isfinite(y0)):
+    for value in (x0, h, x_end):
+        validate_number(value)
+
+    y0 = np.asarray(y0)
+
+    if not np.issubdtype(y0.dtype, np.number) or np.issubdtype(y0.dtype, np.complexfloating):
+        raise ValueError("Initial conditions must contain real numbers.")
+
+    if not np.all(np.isfinite([x0, h, x_end])) or not np.all(np.isfinite(y0)):
         raise ValueError("All numerical inputs must be finite.")
+
     if x_end <= x0:
         raise ValueError("x_end must be greater than x0.")
     if not 0.001 <= h <= 1:

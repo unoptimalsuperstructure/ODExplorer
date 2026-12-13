@@ -1,30 +1,41 @@
 import numpy as np
 from math import log, isfinite, cos, sin, exp
+from numbers import Real
 
 class ODE:
     parameter_names = set()
 
     def __init__(self, parameters=None):
-        parameters = parameters or {}
-        self.set_parameters(parameters)
+        self.replace_parameters(parameters or {})
 
-    def set_parameters(self, parameters):
+    def replace_parameters(self, parameters):
         if set(parameters.keys()) != self.parameter_names:
             raise ValueError(
                 f"Expected parameters {self.parameter_names}, "
                 f"got {set(parameters.keys())}"
             )
 
-        self.parameters = parameters.copy()
+        new_parameters = parameters.copy()
+        self._validate_parameters(new_parameters)
+        self.parameters = new_parameters
 
-    def set_parameter(self, name, value):
+    def update_parameter(self, name, value):
         if name not in self.parameter_names:
             raise ValueError(f"Unknown parameter: {name}")
 
-        self.parameters[name] = value
+        new_parameters = self.parameters.copy()
+        new_parameters[name] = value
+        self.replace_parameters(new_parameters)
 
     def derivative(self, x, y):
         raise NotImplementedError
+
+    def _validate_parameters(self, parameters):
+        for name, value in parameters.items():
+            if isinstance(value, bool) or not isinstance(value, Real):
+                raise ValueError(f"Parameter {name} must be numeric.")
+            if not isfinite(value):
+                raise ValueError(f"Parameter {name} must be finite.")
 
 
 class ExponentialODE(ODE):
@@ -41,6 +52,12 @@ class LogisticODE(ODE):
         r = self.parameters["r"]
         K = self.parameters["K"]
         return r * y * (1 - y / K)
+
+    def _validate_parameters(self, parameters):
+        super()._validate_parameters(parameters)
+        
+        if not isfinite(parameters["K"]) or parameters["K"] <= 0:
+            raise ValueError("Carrying capacity K must be finite and positive.")
 
 
 class NewtonODE(ODE):
@@ -67,6 +84,12 @@ class GompertzODE(ODE):
         K = self.parameters["K"]
         return r * y * log(K / y)
 
+    def _validate_parameters(self, parameters):
+        super()._validate_parameters(parameters)
+
+        if not isfinite(parameters["K"]) or parameters["K"] <= 0:
+            raise ValueError("Carrying capacity K must be finite and positive.")
+
 
 class ReciprocalODE(ODE):
     parameter_names = set()
@@ -83,18 +106,14 @@ class ForcingFunction:
 
     def __init__(self, parameters=None):
         parameters = parameters or {}
-        if not all(isfinite(param) for param in parameters):
-            raise ValueError("All numerical inputs must be finite.")
-        self.set_parameters(parameters)
+        self.replace_parameters(parameters)
 
-    def set_parameters(self, parameters):
+    def replace_parameters(self, parameters):
         if set(parameters.keys()) != self.parameter_names:
             raise ValueError(
                 f"Expected parameters {self.parameter_names}, "
                 f"got {set(parameters.keys())}"
             )
-        if not all(isfinite(param) for param in parameters):
-            raise ValueError("All numerical inputs must be finite.")
 
         self.parameters = parameters.copy()
 
