@@ -171,3 +171,7 @@ Typical installation directories include:
 On Linux, the location depends on your installation method or package manager.
 
 After modifying `PATH`, close and reopen your terminal or VSCode terminal for the changes to take effect.
+
+## Acknowledgements and AI Usage
+
+OpenAI ChatGPT (GPT-6) was used as an AI-assisted tool during the development of ODExplorer. More details are available in the file AI_USAGE.md.
