@@ -148,7 +148,19 @@ function convertSavedIVP(
 export function createIVPFile(ivps: IVPEntry[]): IVPFile {
   return {
     version: 1,
-    ivps: ivps.map(({ id, points, ...savedIVP }) => savedIVP),
+    ivps: ivps.map(ivp => ({
+      ode: ivp.ode,
+      parameters: ivp.parameters,
+      initialX: ivp.initialX,
+      initialY: ivp.initialY,
+      initialDy: ivp.initialDy,
+      forcing: ivp.forcing,
+      method: ivp.method,
+      stepSize: ivp.stepSize,
+      finalX: ivp.finalX,
+      visibleY: ivp.visibleY,
+      visibleDy: ivp.visibleDy,
+    })),
   }
 }
 
