@@ -174,4 +174,4 @@ After modifying `PATH`, close and reopen your terminal or VSCode terminal for th
 
 ## Acknowledgements and AI Usage
 
-OpenAI ChatGPT (GPT-6) was used as an AI-assisted tool during the development of ODExplorer. More details are available in the file AI_USAGE.md.
+OpenAI ChatGPT (GPT-6) was used as an AI-assisted tool during the development of ODExplorer. More details are available in the file [`AI_USAGE.md`](https://github.com/unoptimalsuperstructure/ODExplorer/blob/main/README.md).
