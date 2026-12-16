@@ -68,6 +68,24 @@
     background-color: #f3f7fb;
 }
 
+.plot-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 0.5%
+}
+
+.plot-panel-header h2 {
+  margin: 0;
+}
+
+.plot-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .editor-overlay {
     position: fixed;
     inset: 0;
