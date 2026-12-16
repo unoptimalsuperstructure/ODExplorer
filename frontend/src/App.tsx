@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BlockMath } from 'react-katex'
 import Layout from './components/Layout'
 import './App.css'
@@ -147,7 +147,7 @@ function App() {
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const currentParameters = odeParameters[selectedODE]
   const selectedPreset = odePresets[selectedODE]
-  const [pendingImportCount, setPendingImportCount] = useState<number | null>(null)
+  const pendingImportNotification = useRef<number | null>(null)
 
   useEffect(() => {
     if (ivps.length === 0 && !isEditorOpen) return
@@ -165,11 +165,13 @@ function App() {
   }, [ivps.length, isEditorOpen])
 
   useEffect(() => {
-    if (pendingImportCount === null) return
+    const count = pendingImportNotification.current
 
-    alert(`Successfully imported ${pendingImportCount} IVP(s).`)
-    setPendingImportCount(null)
-  }, [ivps, pendingImportCount])
+    if (count === null) return
+
+    pendingImportNotification.current = null
+    alert(`Successfully imported ${count} IVP(s).`)
+  }, [ivps])
 
   function saveToFile() {
     const data = createIVPFile(ivps)
@@ -231,12 +233,12 @@ function App() {
         })
       }
 
+      pendingImportNotification.current = calculatedIVPs.length
+
       setIvps(previous => [
         ...previous,
         ...calculatedIVPs,
       ])
-
-      setPendingImportCount(calculatedIVPs.length)
 
     } catch (error) {
       console.error('Failed to load IVP file:', error)

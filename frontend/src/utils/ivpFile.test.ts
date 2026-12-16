@@ -355,7 +355,8 @@ describe('parseIVPFile', () => {
 
     it('rejects a second-order IVP without an initial derivative', () => {
     const savedIVP = makeSavedIVP('second-order-linear')
-    const { initialDy, ...invalidIVP } = savedIVP
+    const invalidIVP = { ...savedIVP }
+    delete invalidIVP.initialDy
 
     const result = parseIVPFile(makeFileText([invalidIVP]))
 
