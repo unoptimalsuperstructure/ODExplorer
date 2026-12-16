@@ -5,6 +5,7 @@ import './App.css'
 import SolutionPlot from './components/SolutionPlot'
 import { odePresets, forcingPresets, type ODEType, type ForcingType } from './data/odePresets'
 import type { IVPEntry } from './types'
+import { createIVPFile, parseIVPFile } from './utils/ivpFile'
 
 function validateIVP(ivp: IVPEntry): boolean {
   if (Object.values(ivp.parameters).some(value => !Number.isFinite(value))) {
@@ -146,6 +147,7 @@ function App() {
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const currentParameters = odeParameters[selectedODE]
   const selectedPreset = odePresets[selectedODE]
+  const [pendingImportCount, setPendingImportCount] = useState<number | null>(null)
 
   useEffect(() => {
     if (ivps.length === 0 && !isEditorOpen) return
@@ -161,6 +163,102 @@ function App() {
       window.removeEventListener('beforeunload', handleBeforeUnload)
     }
   }, [ivps.length, isEditorOpen])
+
+  useEffect(() => {
+    if (pendingImportCount === null) return
+
+    alert(`Successfully imported ${pendingImportCount} IVP(s).`)
+    setPendingImportCount(null)
+  }, [ivps, pendingImportCount])
+
+  function saveToFile() {
+    const data = createIVPFile(ivps)
+
+    const json = JSON.stringify(data, null, 2)
+    const blob = new Blob([json], {
+      type: 'application/json',
+    })
+
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+
+    link.href = url
+    link.download = 'odexplorer-ivps.json'
+    link.click()
+
+    URL.revokeObjectURL(url)
+  }
+
+  async function loadFromFile(file: File) {
+    const originalIVPs = ivps
+
+    try {
+      const text = await file.text()
+      const result = parseIVPFile(text)
+
+      if (!result.success) {
+        if (result.error === 'invalid-json') {
+          alert('Unable to read the IVP file.')
+        } else if (result.error === 'invalid-file') {
+          alert('Invalid or unsupported IVP file.')
+        } else {
+          alert('The file contains an invalid IVP.')
+        }
+
+        return
+      }
+
+      const importedIVPs = result.ivps
+
+      const calculatedIVPs: IVPEntry[] = []
+
+      for (const ivp of importedIVPs) {
+        if (!validateIVP(ivp)) {
+          alert('Import failed. Your original IVP list has been restored.')
+          return
+        }
+
+        const points = await calculateIVPEntry(ivp)
+
+        if (points === null) {
+          alert('Import failed. Your original IVP list has been restored.')
+          return
+        }
+
+        calculatedIVPs.push({
+          ...ivp,
+          points,
+        })
+      }
+
+      setIvps(previous => [
+        ...previous,
+        ...calculatedIVPs,
+      ])
+
+      setPendingImportCount(calculatedIVPs.length)
+
+    } catch (error) {
+      console.error('Failed to load IVP file:', error)
+      setIvps(originalIVPs)
+      alert('Unable to read the IVP file.')
+    }
+  }
+
+  async function addIVP(ivp: IVPEntry): Promise<boolean> {
+    if (!validateIVP(ivp)) return false
+
+    const points = await calculateIVPEntry(ivp)
+
+    if (points === null) return false
+
+    setIvps(previous => [
+      ...previous,
+      { ...ivp, points },
+    ])
+
+    return true
+  }
 
   async function saveIVP() {
     if (Object.values(currentParameters).some(value => value.trim() === '')) {
@@ -225,22 +323,21 @@ function App() {
       visibleDy: existingIVP?.visibleDy ?? true,
     }
 
-    if (!validateIVP(updatedIVP)) return
-
-    const points = await calculateIVPEntry(updatedIVP)
-
-    if (points === null) return
-
     if (existingIVP) {
+      if (!validateIVP(updatedIVP)) return
+
+      const points = await calculateIVPEntry(updatedIVP)
+
+      if (points === null) return
+
       updateIVP(existingIVP.id, {
         ...updatedIVP,
         points,
       })
     } else {
-      setIvps(previous => [
-        ...previous,
-        { ...updatedIVP, points },
-      ])
+      const success = await addIVP(updatedIVP)
+
+      if (!success) return
     }
 
     setEditingIVPId(null)
@@ -345,8 +442,6 @@ function App() {
   }
 
   async function calculateIVPEntry(ivp: IVPEntry) {
-    if (!validateIVP(ivp)) return null
-
     try {
       const csrfResponse = await fetch('/explorer/api/csrf/', {
         method: 'GET',
@@ -403,23 +498,37 @@ function App() {
 
   return (
     <Layout>
+      <input
+        type="file"
+        accept=".json,application/json"
+        style={{ display: 'none' }}
+        id="load-ivp-file"
+        onChange={event => {
+          const file = event.target.files?.[0]
+
+          if (file) {
+            loadFromFile(file)
+          }
+
+          event.target.value = ''
+        }}
+      />
+
       <div className="calculator-layout">
         <section className="ivp-list">
           <div className="ivp-list-header">
             <h2>My IVPs</h2>
-
-            <button
-              type="button"
-              className="add-ivp-button"
-              onClick={() => {
-                setEditingIVPId(null)
-                setIsEditorOpen(true)
-              }}
-              aria-label="Add IVP"
-              title="Add IVP"
-            >
-              +
-            </button>
+            <div className="ivp-list-actions">
+              <button
+                type="button"
+                className="add-ivp-button"
+                onClick={() => setIsEditorOpen(true)}
+                aria-label="Add IVP"
+                title="Add IVP"
+              >
+                +
+              </button>
+            </div>
           </div>
 
           {ivps.length === 0 ? (
@@ -504,7 +613,29 @@ function App() {
         </section>
 
         <section className="plot-panel">
-          <h2>Numerical Solutions</h2>
+          <div className="plot-panel-header">
+            <h2>Numerical Solutions</h2>
+
+            <div className="plot-panel-actions">
+              <button
+                type="button"
+                aria-label="Load IVPs"
+                title="Load IVPs"
+                onClick={() => document.getElementById('load-ivp-file')?.click()}
+              >
+                📥 Load
+              </button>
+
+              <button
+                type="button"
+                aria-label="Save IVPs"
+                title="Save IVPs"
+                onClick={saveToFile}
+              >
+                💾 Save
+              </button>
+            </div>
+          </div>
 
           {ivps.filter(ivp => (ivp.visibleY || ivp.visibleDy) && ivp.points !== null).length === 0 ? (
             <p>Add an IVP to generate a graph.</p>
