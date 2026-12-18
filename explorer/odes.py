@@ -1,5 +1,6 @@
 import numpy as np
-from math import log, isfinite, cos, sin, exp
+from math import isfinite
+from .taylor import TaylorSeries, TaylorSingularityError, log, cos, sin, exp
 from numbers import Real
 
 class ODE:
@@ -36,6 +37,10 @@ class ODE:
                 raise ValueError(f"Parameter {name} must be numeric.")
             if not isfinite(value):
                 raise ValueError(f"Parameter {name} must be finite.")
+
+    def validate_taylor_center(self, x0):
+        """Validate whether a Taylor expansion can be centred at x0."""
+        pass
 
 
 class ExponentialODE(ODE):
@@ -96,6 +101,12 @@ class ReciprocalODE(ODE):
 
     def derivative(self, x, y):
         return 1 / x
+
+    def validate_taylor_center(self, x0):
+        if x0 == 0:
+            raise TaylorSingularityError(
+                "The reciprocal ODE is singular at x = 0."
+            )
 
 
 # First-order ODEs end above, second-order ODEs start below
@@ -191,6 +202,9 @@ class SecondOrderLinearODE(ODE):
             - self.parameters["c"] * position
         ) / self.parameters["a"]
 
+        if isinstance(position, TaylorSeries):
+            return np.array([velocity, acceleration], dtype=object)
+
         return np.array([velocity, acceleration])
 
 class BesselODE(ODE):
@@ -214,4 +228,13 @@ class BesselODE(ODE):
             - (1 - nu**2 / x**2) * position
         )
 
+        if isinstance(position, TaylorSeries):
+            return np.array([velocity, acceleration], dtype=object)
+
         return np.array([velocity, acceleration])
+
+    def validate_taylor_center(self, x0):
+        if x0 == 0:
+            raise TaylorSingularityError(
+                "Bessel's equation is singular at x = 0."
+            )
