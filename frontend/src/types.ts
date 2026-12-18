@@ -21,6 +21,13 @@ export interface IVPEntry {
   visibleDy: boolean
 }
 
+export type SavedIVP = Omit<IVPEntry, 'id' | 'points'>
+
+export interface IVPFile {
+  version: number
+  ivps: SavedIVP[]
+}
+
 export interface NumberParameter {
   type: 'number'
   label: string

@@ -20,8 +20,8 @@ def validate_inputs(x0, y0, h, x_end):
 
     if x_end <= x0:
         raise ValueError("x_end must be greater than x0.")
-    if not 0.001 <= h <= 1:
-        raise ValueError("Step size must be between 0.001 and 1.")
+    if not 0 < h <= 1:
+        raise ValueError("Step size must be greater than 0 and at most 1.")
     if h > x_end - x0:
         raise ValueError("Step size cannot exceed the integration interval.")
 
@@ -103,3 +103,37 @@ def rk4_method(f, x0, y0, h, x_end):
         result.append((x_end, y0.copy()))
     
     return result
+
+def calculate_state_at(f, x_start, y_start, h, x_target, method):
+    """Calculate the numerical solution state at x_target."""
+    validate_number(x_start)
+    validate_number(x_target)
+    validate_number(h)
+
+    y_start = np.asarray(y_start)
+
+    if (
+        not np.issubdtype(y_start.dtype, np.number)
+        or np.issubdtype(y_start.dtype, np.complexfloating)
+    ):
+        raise ValueError("Initial conditions must contain real numbers.")
+
+    if not np.all(np.isfinite([x_start, x_target, h])) or not np.all(np.isfinite(y_start)):
+        raise ValueError("All numerical inputs must be finite.")
+
+    if not 0 < h <= 1:
+        raise ValueError("Step size must be greater than 0 and at most 1.")
+
+    if x_target < x_start:
+        raise ValueError("Target must not precede the initial point.")
+
+    y_start = y_start.astype(float)
+
+    if x_target == x_start:
+        return y_start.copy()
+
+    effective_step = min(h, x_target - x_start)
+
+    points = method(f, x_start, y_start, effective_step, x_target)
+
+    return points[-1][1]

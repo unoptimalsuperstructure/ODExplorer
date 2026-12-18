@@ -17,7 +17,7 @@ __pycache__/
 # Django
 staticfiles/
 
-# Node.js (for future React development)
+# Node.js
 node_modules/
 dist/
 build/
