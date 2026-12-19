@@ -6,6 +6,7 @@ import SolutionPlot from './components/SolutionPlot'
 import { odePresets, forcingPresets, type ODEType, type ForcingType } from './data/odePresets'
 import type { IVPEntry, TaylorApproximation } from './types'
 import { createIVPFile, parseIVPFile } from './utils/ivpFile'
+import { formatTaylorPolynomial } from './utils/taylor'
 import { calculateIVPEntry, calculateTaylorApproximation } from './api/calculations'
 
 function validateIVP(ivp: IVPEntry): boolean {
@@ -132,25 +133,6 @@ function hasIVPConfigurationChanged(
     existing.stepSize !== updated.stepSize ||
     existing.finalX !== updated.finalX
   )
-}
-
-function formatTaylorPolynomial(
-  x0: number,
-  degree: number,
-  coefficients: number[],
-): string {
-  const terms = coefficients.map((coefficient, index) => {
-    const rounded = coefficient.toFixed(3)
-
-    if (index === 0) {
-      return rounded
-    }
-
-    const power = index === 1 ? '' : `^{${index}}`
-    return `${rounded}(x - ${x0})${power}`
-  })
-
-  return `P_{${x0},${degree}}(x) = ${terms.join(' + ')}`
 }
 
 function App() {
