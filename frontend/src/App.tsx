@@ -6,7 +6,7 @@ import SolutionPlot from './components/SolutionPlot'
 import { odePresets, forcingPresets, type ODEType, type ForcingType } from './data/odePresets'
 import type { IVPEntry, TaylorApproximation } from './types'
 import { createIVPFile, parseIVPFile } from './utils/ivpFile'
-import { formatTaylorPolynomial } from './utils/taylor'
+import { formatTaylorPolynomial, validateTaylorInterval } from './utils/taylor'
 import { calculateIVPEntry, calculateTaylorApproximation } from './api/calculations'
 
 function validateIVP(ivp: IVPEntry): boolean {
@@ -308,18 +308,27 @@ function App() {
       return
     }
 
-    if (
-      xMin.trim() === '' ||
-      xMax.trim() === '' ||
-      !Number.isFinite(Number(xMin)) ||
-      !Number.isFinite(Number(xMax))
-    ) {
-      alert('Please enter valid plotting interval bounds.')
+    const intervalValidation = validateTaylorInterval(
+      xMin,
+      xMax,
+      ivp.initialX,
+      ivp.finalX,
+    )
+
+    if (!intervalValidation.valid) {
+      if (intervalValidation.error === 'invalid-bounds') {
+        alert('Please enter valid plotting interval bounds.')
+      } else {
+        alert(
+          `The plotting interval must satisfy ${ivp.initialX} ≤ x-min < x-max ≤ ${ivp.finalX}.`
+        )
+      }
+
       return
     }
 
-    const plotStart = Number(xMin)
-    const plotEnd = Number(xMax)
+    const plotStart = intervalValidation.xMin
+    const plotEnd = intervalValidation.xMax
 
     if (
       plotStart < ivp.initialX ||

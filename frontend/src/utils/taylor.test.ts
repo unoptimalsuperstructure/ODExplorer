@@ -1,6 +1,6 @@
 
 import { describe, expect, it } from 'vitest'
-import { evaluateTaylorPolynomial, formatTaylorPolynomial, generateTaylorPoints } from './taylor'
+import { evaluateTaylorPolynomial, formatTaylorPolynomial, generateTaylorPoints, validateTaylorInterval } from './taylor'
 
 describe('formatTaylorPolynomial', () => {
   it('includes the expansion centre and degree in the equation label', () => {
@@ -116,5 +116,138 @@ describe('generateTaylorPoints', () => {
       [1, 2],
       [2, 5],
     ])
+  })
+})
+
+
+describe('validateTaylorInterval', () => {
+  const ivpStart = 0
+  const ivpEnd = 10
+
+  it('rejects empty bounds', () => {
+    expect(
+      validateTaylorInterval('', '5', ivpStart, ivpEnd),
+    ).toEqual({
+      valid: false,
+      error: 'invalid-bounds',
+    })
+
+    expect(
+      validateTaylorInterval('5', '   ', ivpStart, ivpEnd),
+    ).toEqual({
+      valid: false,
+      error: 'invalid-bounds',
+    })
+  })
+
+  it('rejects nonnumeric bounds', () => {
+    expect(
+      validateTaylorInterval('abc', '5', ivpStart, ivpEnd),
+    ).toEqual({
+      valid: false,
+      error: 'invalid-bounds',
+    })
+
+    expect(
+      validateTaylorInterval('2', 'xyz', ivpStart, ivpEnd),
+    ).toEqual({
+      valid: false,
+      error: 'invalid-bounds',
+    })
+  })
+
+  it('rejects non-finite bounds', () => {
+    expect(
+      validateTaylorInterval('Infinity', '5', ivpStart, ivpEnd),
+    ).toEqual({
+      valid: false,
+      error: 'invalid-bounds',
+    })
+
+    expect(
+      validateTaylorInterval('2', '-Infinity', ivpStart, ivpEnd),
+    ).toEqual({
+      valid: false,
+      error: 'invalid-bounds',
+    })
+
+    expect(
+      validateTaylorInterval('NaN', '5', ivpStart, ivpEnd),
+    ).toEqual({
+      valid: false,
+      error: 'invalid-bounds',
+    })
+  })
+
+  it('rejects bounds outside the IVP interval', () => {
+    expect(
+      validateTaylorInterval('-1', '5', ivpStart, ivpEnd),
+    ).toEqual({
+      valid: false,
+      error: 'out-of-range',
+    })
+
+    expect(
+      validateTaylorInterval('5', '11', ivpStart, ivpEnd),
+    ).toEqual({
+      valid: false,
+      error: 'out-of-range',
+    })
+  })
+
+  it('rejects equal bounds', () => {
+    expect(
+      validateTaylorInterval('5', '5', ivpStart, ivpEnd),
+    ).toEqual({
+      valid: false,
+      error: 'out-of-range',
+    })
+  })
+
+  it('rejects reversed bounds', () => {
+    expect(
+      validateTaylorInterval('8', '3', ivpStart, ivpEnd),
+    ).toEqual({
+      valid: false,
+      error: 'out-of-range',
+    })
+  })
+
+  it('accepts the full IVP interval', () => {
+    expect(
+      validateTaylorInterval('0', '10', ivpStart, ivpEnd),
+    ).toEqual({
+      valid: true,
+      xMin: 0,
+      xMax: 10,
+    })
+  })
+
+  it('accepts a strict subset of the IVP interval', () => {
+    expect(
+      validateTaylorInterval('2', '8', ivpStart, ivpEnd),
+    ).toEqual({
+      valid: true,
+      xMin: 2,
+      xMax: 8,
+    })
+  })
+
+  it('accepts intervals touching either IVP endpoint', () => {
+    expect(
+      validateTaylorInterval('0', '5', ivpStart, ivpEnd),
+    ).toEqual({
+      valid: true,
+      xMin: 0,
+      xMax: 5,
+    })
+
+    expect(
+      validateTaylorInterval('5', '10', ivpStart, ivpEnd),
+    ).toEqual({
+      valid: true,
+      xMin: 5,
+      xMax: 10,
+    })
   })
 })

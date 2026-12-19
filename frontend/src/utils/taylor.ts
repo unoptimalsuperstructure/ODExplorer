@@ -54,3 +54,40 @@ export function generateTaylorPoints(
     }
   )
 }
+
+export type TaylorIntervalValidation =
+  | { valid: true; xMin: number; xMax: number }
+  | { valid: false; error: 'invalid-bounds' | 'out-of-range' }
+
+export function validateTaylorInterval(
+  xMin: string,
+  xMax: string,
+  ivpStart: number,
+  ivpEnd: number,
+): TaylorIntervalValidation {
+  if (
+    xMin.trim() === '' ||
+    xMax.trim() === '' ||
+    !Number.isFinite(Number(xMin)) ||
+    !Number.isFinite(Number(xMax))
+  ) {
+    return { valid: false, error: 'invalid-bounds' }
+  }
+
+  const plotStart = Number(xMin)
+  const plotEnd = Number(xMax)
+
+  if (
+    plotStart < ivpStart ||
+    plotEnd > ivpEnd ||
+    plotStart >= plotEnd
+  ) {
+    return { valid: false, error: 'out-of-range' }
+  }
+
+  return {
+    valid: true,
+    xMin: plotStart,
+    xMax: plotEnd,
+  }
+}
