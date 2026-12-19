@@ -19,6 +19,7 @@ export interface IVPEntry {
   points: Point[] | null
   visibleY: boolean
   visibleDy: boolean
+  taylorApproximations: TaylorApproximation[]
 }
 
 export type SavedIVP = Omit<IVPEntry, 'id' | 'points'>
@@ -53,4 +54,20 @@ export interface ODEPreset {
   equation: string
   order: number
   parameters: Record<string, ParameterDefinition>
+}
+
+export interface TaylorApproximation {
+  id: string
+  x0: number
+  degree: number
+  coefficients: number[] | null
+  visible: boolean
+  xMin: number
+  xMax: number
+}
+
+export interface TaylorResponse {
+  x0: number
+  degree: number
+  coefficients: number[]
 }

@@ -142,6 +142,7 @@ function convertSavedIVP(
     points: null,
     visibleY: value.visibleY,
     visibleDy: value.visibleDy,
+    taylorApproximations: [],
   }
 }
 
@@ -160,6 +161,7 @@ export function createIVPFile(ivps: IVPEntry[]): IVPFile {
       finalX: ivp.finalX,
       visibleY: ivp.visibleY,
       visibleDy: ivp.visibleDy,
+      taylorApproximations: [],
     })),
   }
 }

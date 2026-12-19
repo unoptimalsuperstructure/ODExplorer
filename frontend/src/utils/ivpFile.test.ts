@@ -42,6 +42,7 @@ function makeSavedIVP(
     finalX: 1,
     visibleY: true,
     visibleDy: true,
+    taylorApproximations: [],
   }
 
   if (preset.order >= 2) {
@@ -93,6 +94,7 @@ describe('createIVPFile', () => {
       points: [[0, 1], [0.1, 1.2]],
       visibleY: true,
       visibleDy: false,
+      taylorApproximations: [],
     }
 
     const result = createIVPFile([ivp])
@@ -109,6 +111,7 @@ describe('createIVPFile', () => {
       finalX: ivp.finalX,
       visibleY: ivp.visibleY,
       visibleDy: ivp.visibleDy,
+      taylorApproximations: ivp.taylorApproximations,
     })
 
     expect(result.ivps[0]).not.toHaveProperty('id')
@@ -128,6 +131,7 @@ describe('createIVPFile', () => {
       points: [[0, 1]],
       visibleY: true,
       visibleDy: false,
+      taylorApproximations: [],
     }
 
     const secondOrder: IVPEntry = {
@@ -147,6 +151,7 @@ describe('createIVPFile', () => {
       points: [[0, [1, 0.5]]],
       visibleY: true,
       visibleDy: true,
+      taylorApproximations: [],
     }
 
     const result = createIVPFile([firstOrder, secondOrder])
@@ -186,6 +191,7 @@ describe('createIVPFile', () => {
       points: [[0, 1]],
       visibleY: true,
       visibleDy: false,
+      taylorApproximations: [],
     }]
 
     const original = structuredClone(ivps)
