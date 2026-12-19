@@ -2,6 +2,7 @@ import Plot from 'react-plotly.js'
 import { memo } from 'react'
 import type { IVPEntry, Point } from '../types'
 import { odePresets } from '../data/odePresets'
+import { evaluateTaylorPolynomial, generateTaylorPoints } from '../utils/taylor'
 
 interface SolutionPlotProps {
   ivps: IVPEntry[]
@@ -14,40 +15,6 @@ function getIVPColour(id: string): string {
   const hue = hash % 360
 
   return `hsl(${hue}, 70%, 45%)`
-}
-
-function evaluateTaylorPolynomial(
-  x: number,
-  x0: number,
-  coefficients: number[],
-): number {
-  const shiftedX = x - x0
-
-  return coefficients.reduceRight(
-    (result, coefficient) => result * shiftedX + coefficient,
-    0,
-  )
-}
-
-function generateTaylorPoints(
-  x0: number,
-  xMin: number,
-  xMax: number,
-  coefficients: number[],
-  numberOfPoints = 200,
-): Point[] {
-  return Array.from(
-    { length: numberOfPoints },
-    (_, index) => {
-      const x = xMin + (xMax - xMin) *
-        index / (numberOfPoints - 1)
-
-      return [
-        x,
-        evaluateTaylorPolynomial(x, x0, coefficients),
-      ]
-    }
-  )
 }
 
 function SolutionPlot({
