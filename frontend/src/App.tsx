@@ -4,8 +4,9 @@ import Layout from './components/Layout'
 import './App.css'
 import SolutionPlot from './components/SolutionPlot'
 import { odePresets, forcingPresets, type ODEType, type ForcingType } from './data/odePresets'
-import type { IVPEntry } from './types'
+import type { IVPEntry, TaylorApproximation } from './types'
 import { createIVPFile, parseIVPFile } from './utils/ivpFile'
+import { calculateIVPEntry, calculateTaylorApproximation } from './api/calculations'
 
 function validateIVP(ivp: IVPEntry): boolean {
   if (Object.values(ivp.parameters).some(value => !Number.isFinite(value))) {
@@ -114,12 +115,42 @@ function getInitialParameters() {
   )
 }
 
-function getCookie(name: string): string | null {
-  const cookie = document.cookie
-    .split('; ')
-    .find(row => row.startsWith(`${name}=`))
+function hasIVPConfigurationChanged(
+  existing: IVPEntry,
+  updated: IVPEntry,
+): boolean {
+  return (
+    existing.ode !== updated.ode ||
+    JSON.stringify(existing.parameters) !==
+      JSON.stringify(updated.parameters) ||
+    existing.initialX !== updated.initialX ||
+    existing.initialY !== updated.initialY ||
+    existing.initialDy !== updated.initialDy ||
+    JSON.stringify(existing.forcing) !==
+      JSON.stringify(updated.forcing) ||
+    existing.method !== updated.method ||
+    existing.stepSize !== updated.stepSize ||
+    existing.finalX !== updated.finalX
+  )
+}
 
-  return cookie ? decodeURIComponent(cookie.split('=')[1]) : null
+function formatTaylorPolynomial(
+  x0: number,
+  degree: number,
+  coefficients: number[],
+): string {
+  const terms = coefficients.map((coefficient, index) => {
+    const rounded = coefficient.toFixed(3)
+
+    if (index === 0) {
+      return rounded
+    }
+
+    const power = index === 1 ? '' : `^{${index}}`
+    return `${rounded}(x - ${x0})${power}`
+  })
+
+  return `P_{${x0},${degree}}(x) = ${terms.join(' + ')}`
 }
 
 function App() {
@@ -147,6 +178,13 @@ function App() {
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const currentParameters = odeParameters[selectedODE]
   const selectedPreset = odePresets[selectedODE]
+  const [taylorX0, setTaylorX0] = useState('0')
+  const [taylorDegree, setTaylorDegree] = useState('5')
+  const [taylorXMin, setTaylorXMin] = useState('')
+  const [taylorXMax, setTaylorXMax] = useState('')
+  const [isTaylorEditorOpen, setIsTaylorEditorOpen] = useState(false)
+  const [selectedTaylorIVPId, setSelectedTaylorIVPId] = useState<string | null>(null)
+  const [editingTaylorId, setEditingTaylorId] = useState<string | null>(null)
   const pendingImportNotification = useRef<number | null>(null)
 
   useEffect(() => {
@@ -262,6 +300,227 @@ function App() {
     return true
   }
 
+  async function saveTaylorApproximation(
+    ivpId: string,
+    x0: number,
+    degree: number,
+    xMin: string,
+    xMax: string,
+    approximationId: string | null,
+  ) {
+    const ivp = ivps.find(item => item.id === ivpId)
+
+    if (!ivp) return
+
+    if (!Number.isFinite(x0)) {
+      alert('Expansion centre must be a finite number.')
+      return
+    }
+
+    if (
+      !Number.isInteger(degree) ||
+      degree < 1 ||
+      degree > 10
+    ) {
+      alert('Polynomial degree must be an integer between 1 and 10.')
+      return
+    }
+
+    if (
+      xMin.trim() === '' ||
+      xMax.trim() === '' ||
+      !Number.isFinite(Number(xMin)) ||
+      !Number.isFinite(Number(xMax))
+    ) {
+      alert('Please enter valid plotting interval bounds.')
+      return
+    }
+
+    const plotStart = Number(xMin)
+    const plotEnd = Number(xMax)
+
+    if (
+      plotStart < ivp.initialX ||
+      plotEnd > ivp.finalX ||
+      plotStart >= plotEnd
+    ) {
+      alert(
+        `The plotting interval must satisfy ${ivp.initialX} ≤ x-min < x-max ≤ ${ivp.finalX}.`
+      )
+      return
+    }
+
+    const existingApproximation = approximationId
+      ? ivp.taylorApproximations.find(
+          item => item.id === approximationId
+        )
+      : undefined
+
+    if (approximationId && !existingApproximation) return
+
+    const result = await calculateTaylorApproximation(
+      ivp,
+      x0,
+      degree,
+    )
+
+    if (result === null) return
+
+    const approximation: TaylorApproximation = {
+      id: existingApproximation?.id ?? crypto.randomUUID(),
+      x0: result.x0,
+      degree: result.degree,
+      coefficients: result.coefficients,
+      visible: existingApproximation?.visible ?? true,
+      xMin: plotStart,
+      xMax: plotEnd,
+    }
+
+    setIvps(previous =>
+      previous.map(item =>
+        item.id === ivpId
+          ? {
+              ...item,
+              taylorApproximations: approximationId
+                ? item.taylorApproximations.map(existing =>
+                    existing.id === approximationId
+                      ? approximation
+                      : existing
+                  )
+                : [
+                    ...item.taylorApproximations,
+                    approximation,
+                  ],
+            }
+          : item
+      )
+    )
+
+    closeTaylorEditor()
+  }
+
+  const [expandedTaylorIVPs, setExpandedTaylorIVPs] = useState<Set<string>>(
+    () => new Set(),
+  )
+
+  function toggleTaylorSection(id: string) {
+    setExpandedTaylorIVPs(previous => {
+      const next = new Set(previous)
+
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+
+      return next
+    })
+  }
+
+  function openTaylorEditor(
+    ivpId: string,
+    approximation?: TaylorApproximation,
+  ) {
+    const ivp = ivps.find(item => item.id === ivpId)
+
+    if (!ivp) return
+
+    setSelectedTaylorIVPId(ivpId)
+    setEditingTaylorId(approximation?.id ?? null)
+
+    setTaylorX0(
+      String(approximation?.x0 ?? ivp.initialX)
+    )
+
+    setTaylorDegree(
+      String(approximation?.degree ?? 5)
+    )
+
+    setTaylorXMin(String(approximation?.xMin ?? ivp.initialX))
+    setTaylorXMax(String(approximation?.xMax ?? ivp.finalX))
+
+    setIsTaylorEditorOpen(true)
+  }
+
+  function closeTaylorEditor() {
+    setIsTaylorEditorOpen(false)
+    setSelectedTaylorIVPId(null)
+    setEditingTaylorId(null)
+  }
+
+  function toggleTaylorVisibility(
+    ivpId: string,
+    approximationId: string,
+  ) {
+    setIvps(previous =>
+      previous.map(ivp =>
+        ivp.id === ivpId
+          ? {
+              ...ivp,
+              taylorApproximations: ivp.taylorApproximations.map(
+                approximation =>
+                  approximation.id === approximationId
+                    ? {
+                        ...approximation,
+                        visible: !approximation.visible,
+                      }
+                    : approximation
+              ),
+            }
+          : ivp
+      )
+    )
+  }
+
+  function editTaylorApproximation(
+    ivpId: string,
+    approximationId: string,
+  ) {
+    const ivp = ivps.find(item => item.id === ivpId)
+    if (!ivp) return
+
+    const approximation = ivp.taylorApproximations.find(
+      item => item.id === approximationId
+    )
+
+    if (!approximation) return
+
+    openTaylorEditor(ivpId, approximation)
+  }
+
+  function deleteTaylorApproximation(
+    ivpId: string,
+    approximationId: string,
+  ) {
+    const ivp = ivps.find(item => item.id === ivpId)
+    if (!ivp) return
+
+    const approximation = ivp.taylorApproximations.find(
+      item => item.id === approximationId
+    )
+
+    if (!approximation) return
+
+    const confirmed = window.confirm(
+      `Are you sure you want to delete the Taylor approximation centred at x₀ = ${approximation.x0} (degree ${approximation.degree})?`
+    )
+
+    if (!confirmed) return
+
+    setIvps(previous =>
+      previous.map(item =>
+        item.id === ivpId
+          ? {
+              ...item,
+              taylorApproximations: item.taylorApproximations.filter(
+                existing => existing.id !== approximationId
+              ),
+            }
+          : item
+      )
+    )
+  }
+
   async function saveIVP() {
     if (Object.values(currentParameters).some(value => value.trim() === '')) {
       alert('Please fill in all parameters.')
@@ -323,10 +582,25 @@ function App() {
       points: existingIVP?.points ?? null,
       visibleY: existingIVP?.visibleY ?? true,
       visibleDy: existingIVP?.visibleDy ?? true,
+      taylorApproximations: [],
     }
 
     if (existingIVP) {
       if (!validateIVP(updatedIVP)) return
+
+      const configurationChanged = hasIVPConfigurationChanged(
+        existingIVP,
+        updatedIVP,
+      )
+
+      if (
+        configurationChanged &&
+        !window.confirm(
+          'Changing this IVP will delete all its Taylor approximations. Continue?'
+        )
+      ) {
+        return
+      }
 
       const points = await calculateIVPEntry(updatedIVP)
 
@@ -335,6 +609,9 @@ function App() {
       updateIVP(existingIVP.id, {
         ...updatedIVP,
         points,
+        taylorApproximations: configurationChanged
+          ? []
+          : existingIVP.taylorApproximations,
       })
     } else {
       const success = await addIVP(updatedIVP)
@@ -418,9 +695,18 @@ function App() {
   }
 
   function deleteIVP(id: string) {
-    const confirmed = window.confirm(
-      'Are you sure you want to delete this IVP?'
-    )
+    const ivp = ivps.find(item => item.id === id)
+
+    if (!ivp) return
+
+    const hasTaylorApproximations =
+      ivp.taylorApproximations.length > 0
+
+    const message = hasTaylorApproximations
+      ? 'Are you sure you want to delete this IVP and all of its associated Taylor approximation(s)?'
+      : 'Are you sure you want to delete this IVP?'
+
+    const confirmed = window.confirm(message)
 
     if (!confirmed) return
 
@@ -441,61 +727,6 @@ function App() {
           : { ...ivp, visibleDy: !ivp.visibleDy }
       })
     )
-  }
-
-  async function calculateIVPEntry(ivp: IVPEntry) {
-    try {
-      const csrfResponse = await fetch('/explorer/api/csrf/', {
-        method: 'GET',
-        credentials: 'include',
-        cache: 'no-store',
-      })
-
-      if (!csrfResponse.ok) {
-        throw new Error('Failed to initialise CSRF cookie.')
-      }
-
-      const csrfToken = getCookie('csrftoken')
-
-      if (!csrfToken) {
-        throw new Error('CSRF cookie was not set.')
-      }
-
-      const response = await fetch('/explorer/api/calculate/', {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': csrfToken,
-        },
-        body: JSON.stringify({
-          ode: ivp.ode,
-          method: ivp.method,
-          initial_x: ivp.initialX,
-          initial_y: odePresets[ivp.ode].order >= 2
-            ? [ivp.initialY, ivp.initialDy ?? 0]
-            : ivp.initialY,
-          step_size: ivp.stepSize,
-          x_end: ivp.finalX,
-          parameters: ivp.parameters,
-          forcing: ivp.forcing,
-        }),
-      })
-
-      const result = await response.json()
-
-      if (!response.ok) {
-        alert(result.error)
-        return null
-      }
-
-      return result.points
-
-    } catch (error) {
-      console.error('API request failed:', error)
-      alert('Unable to connect to the server.')
-      return null
-    }
   }
 
   return (
@@ -609,6 +840,107 @@ function App() {
                     </label>
                   </div>
                 )}
+
+                <div className="taylor-section">
+                  <button
+                    type="button"
+                    className="taylor-toggle"
+                    aria-expanded={expandedTaylorIVPs.has(ivp.id)}
+                    onClick={event => {
+                      event.stopPropagation()
+                      toggleTaylorSection(ivp.id)
+                    }}
+                  >
+                    <span>
+                      Taylor Approximations ({ivp.taylorApproximations.length})
+                    </span>
+                    <span>{expandedTaylorIVPs.has(ivp.id) ? '−' : '+'}</span>
+                  </button>
+
+                  {expandedTaylorIVPs.has(ivp.id) && (
+                    <div className="taylor-content">
+                      {ivp.taylorApproximations.length === 0 ? (
+                        <p className="no-taylor-approximations">
+                          No Taylor approximations yet.
+                        </p>
+                      ) : (
+                        <div className="taylor-list">
+                          {ivp.taylorApproximations.map(approximation => (
+                          <div
+                            key={approximation.id}
+                            className="taylor-entry"
+                          >
+                            <div className="taylor-entry-header">
+                              <div className="taylor-entry-info">
+                                <span>
+                                  x₀ = {approximation.x0}
+                                </span>
+                                <span>
+                                  Degree {approximation.degree}
+                                </span>
+                              </div>
+
+                              <div className="taylor-entry-actions">
+                                <label>
+                                  <input
+                                    type="checkbox"
+                                    checked={approximation.visible}
+                                    onChange={() =>
+                                      toggleTaylorVisibility(ivp.id, approximation.id)
+                                    }
+                                  />
+                                  Show
+                                </label>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    editTaylorApproximation(ivp.id, approximation.id)
+                                  }
+                                >
+                                  Edit
+                                </button>
+
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    deleteTaylorApproximation(ivp.id, approximation.id)
+                                  }
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+
+                            {approximation.coefficients !== null && (
+                              <div className="ivp-equation">
+                                <BlockMath
+                                  math={formatTaylorPolynomial(
+                                    approximation.x0,
+                                    approximation.degree,
+                                    approximation.coefficients,
+                                  )}
+                                />
+                              </div>
+                            )}
+                          </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        className="add-taylor-button"
+                        onClick={event => {
+                          event.stopPropagation()
+                          openTaylorEditor(ivp.id)
+                        }}
+                      >
+                        + Add Taylor Approximation
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             ))
           )}
@@ -838,6 +1170,111 @@ function App() {
               </div>
               <button type="submit">
                 {editingIVPId ? 'Save Changes' : 'Calculate'}
+              </button>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {isTaylorEditorOpen && (
+        <div className="editor-overlay">
+          <section className="calculator">
+            <div className="calculator-header">
+              <h1>
+                {editingTaylorId
+                  ? 'Edit Taylor Approximation'
+                  : 'Add Taylor Approximation'}
+              </h1>
+
+              <button
+                type="button"
+                onClick={closeTaylorEditor}
+                aria-label="Cancel"
+              >
+                ×
+              </button>
+            </div>
+
+            <form
+              className="calculator-form"
+              onSubmit={event => {
+                event.preventDefault()
+
+                if (!selectedTaylorIVPId) return
+
+                saveTaylorApproximation(
+                  selectedTaylorIVPId,
+                  Number(taylorX0),
+                  Number(taylorDegree),
+                  taylorXMin,
+                  taylorXMax,
+                  editingTaylorId,
+                )
+              }}
+            >
+              <div>
+                <label htmlFor="taylor-x0">
+                  Expansion centre (x₀):
+                </label>
+                <input
+                  id="taylor-x0"
+                  type="text"
+                  inputMode="decimal"
+                  value={taylorX0}
+                  onChange={event => setTaylorX0(event.target.value)}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="taylor-degree">
+                  Polynomial degree (1–10):
+                </label>
+                <input
+                  id="taylor-degree"
+                  type="number"
+                  min="1"
+                  max="10"
+                  step="1"
+                  value={taylorDegree}
+                  onChange={event => setTaylorDegree(event.target.value)}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="taylor-x-min">
+                  Plotting interval start (x-min):
+                </label>
+                <input
+                  id="taylor-x-min"
+                  type="number"
+                  step="any"
+                  value={taylorXMin}
+                  onChange={event => setTaylorXMin(event.target.value)}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="taylor-x-max">
+                  Plotting interval end (x-max):
+                </label>
+                <input
+                  id="taylor-x-max"
+                  type="number"
+                  step="any"
+                  value={taylorXMax}
+                  onChange={event => setTaylorXMax(event.target.value)}
+                />
+              </div>
+
+              <button type="submit">
+                {editingTaylorId ? 'Save Changes' : 'Calculate'}
+              </button>
+
+              <button
+                type="button"
+                onClick={closeTaylorEditor}
+              >
+                Cancel
               </button>
             </form>
           </section>

@@ -198,6 +198,131 @@
 
 .ivp-equation {
   max-width: 100%;
+  min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
+}
+
+.taylor-section {
+  margin-top: 1rem;
+  border-top: 1px solid #dce5ed;
+  padding-top: 0.5rem;
+}
+
+.taylor-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.5rem 0;
+
+  border: none;
+  background: none;
+  color: #263445;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.taylor-toggle:hover {
+  color: #168bd0;
+}
+
+.taylor-content {
+  padding: 0.5rem 0;
+}
+
+.no-taylor-approximations {
+  margin: 0.5rem 0;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.taylor-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.taylor-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  padding: 0.65rem;
+  border: 1px solid #dce5ed;
+  border-radius: 6px;
+  background-color: #f8fafc;
+
+  min-width: 0;
+}
+
+.taylor-entry .ivp-equation {
+  width: 100%;
+  min-width: 0;
+}
+
+.taylor-entry-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.taylor-entry-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+  color: #263445;
+}
+
+.taylor-entry-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.add-taylor-button {
+  width: 100%;
+  padding: 0.6rem;
+
+  border: 1px dashed #168bd0;
+  border-radius: 6px;
+
+  background-color: white;
+  color: #168bd0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.add-taylor-button:hover {
+  background-color: #f0f9ff;
+}
+
+.calculator-form button:disabled {
+    background-color: #94a3b8;
+    cursor: not-allowed;
+}
+
+.calculator-form button:disabled:hover {
+    background-color: #94a3b8;
+}
+
+.taylor-entry-actions label {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.taylor-entry-actions input[type="checkbox"] {
+  width: auto;
+  margin: 0;
 }

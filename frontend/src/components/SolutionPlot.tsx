@@ -16,6 +16,40 @@ function getIVPColour(id: string): string {
   return `hsl(${hue}, 70%, 45%)`
 }
 
+function evaluateTaylorPolynomial(
+  x: number,
+  x0: number,
+  coefficients: number[],
+): number {
+  const shiftedX = x - x0
+
+  return coefficients.reduceRight(
+    (result, coefficient) => result * shiftedX + coefficient,
+    0,
+  )
+}
+
+function generateTaylorPoints(
+  x0: number,
+  xMin: number,
+  xMax: number,
+  coefficients: number[],
+  numberOfPoints = 200,
+): Point[] {
+  return Array.from(
+    { length: numberOfPoints },
+    (_, index) => {
+      const x = xMin + (xMax - xMin) *
+        index / (numberOfPoints - 1)
+
+      return [
+        x,
+        evaluateTaylorPolynomial(x, x0, coefficients),
+      ]
+    }
+  )
+}
+
 function SolutionPlot({
   ivps,
   hoveredIVPId,
@@ -23,14 +57,23 @@ function SolutionPlot({
 }: SolutionPlotProps) {
   const traces = ivps
     .filter(ivp =>
-      ivp.points !== null &&
       (
-        ivp.visibleY ||
-        (odePresets[ivp.ode].order >= 2 && ivp.visibleDy)
+        ivp.points !== null &&
+        (
+          ivp.visibleY ||
+          (odePresets[ivp.ode].order >= 2 && ivp.visibleDy)
+        )
+      ) ||
+      ivp.taylorApproximations.some(
+        approximation =>
+          approximation.visible &&
+          approximation.coefficients !== null
       )
     )
     .flatMap(ivp => {
-      const displayPoints = downsamplePoints(ivp.points!, 1000)
+      const displayPoints = ivp.points
+        ? downsamplePoints(ivp.points, 1000)
+        : []
 
       const isSelected = ivp.id === selectedIVPId
       const isHovered = ivp.id === hoveredIVPId
@@ -71,9 +114,72 @@ function SolutionPlot({
 
       const isSecondOrder = odePresets[ivp.ode].order >= 2
 
+      const taylorTraces = ivp.taylorApproximations
+        .filter(approximation =>
+          approximation.visible &&
+          approximation.coefficients !== null
+        )
+        .flatMap(approximation => {
+          const coefficients = approximation.coefficients!
+
+          const points = generateTaylorPoints(
+            approximation.x0,
+            approximation.xMin,
+            approximation.xMax,
+            coefficients,
+          )
+
+          const polynomialTrace = {
+            x: points.map(([x]) => x),
+            y: points.map(([, y]) => y),
+            type: 'scatter' as const,
+            mode: 'lines' as const,
+            name: `Taylor (x₀ = ${approximation.x0}, degree ${approximation.degree})`,
+            line: {
+              color: getIVPColour(ivp.id),
+              width: 2,
+              dash: 'dot' as const,
+            },
+            opacity: isHighlighted ? 1 : 0.45,
+            yaxis: 'y' as const,
+          }
+
+          const centreTrace = {
+            x: [approximation.x0],
+            y: [evaluateTaylorPolynomial(
+              approximation.x0,
+              approximation.x0,
+              coefficients,
+            )],
+            type: 'scatter' as const,
+            mode: 'markers' as const,
+            name: `Centre (x₀ = ${approximation.x0})`,
+            marker: {
+              color: '#081828',
+              size: 12,
+              line: {
+                color: '#F7E7D7',
+                width: 2,
+              },
+            },
+            opacity: isHighlighted ? 1 : 0.45,
+            yaxis: 'y' as const,
+            showlegend: false,
+          }
+
+          return [
+            polynomialTrace,
+            ...(approximation.x0 >= approximation.xMin &&
+            approximation.x0 <= approximation.xMax
+              ? [centreTrace]
+              : []),
+          ]
+        })
+
       return [
         ...(ivp.visibleY ? [yTrace] : []),
         ...(isSecondOrder && ivp.visibleDy ? [dyTrace] : []),
+        ...taylorTraces,
       ]
     })
 
