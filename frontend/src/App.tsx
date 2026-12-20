@@ -156,6 +156,10 @@ function App() {
   const [ivps, setIvps] = useState<IVPEntry[]>([])
   const [hoveredIVPId, setHoveredIVPId] = useState<string | null>(null)
   const [selectedIVPId, setSelectedIVPId] = useState<string | null>(null)
+  const [hoveredTaylor, setHoveredTaylor] = useState<{
+    ivpId: string
+    approximationId: string
+  } | null>(null)
   const [editingIVPId, setEditingIVPId] = useState<string | null>(null)
   const [isEditorOpen, setIsEditorOpen] = useState(false)
   const currentParameters = odeParameters[selectedODE]
@@ -586,6 +590,7 @@ function App() {
 
       if (
         configurationChanged &&
+        existingIVP.taylorApproximations.length > 0 &&
         !window.confirm(
           'Changing this IVP will delete all its Taylor approximations. Continue?'
         )
@@ -632,6 +637,15 @@ function App() {
     const ivp = ivps.find(item => item.id === id)
 
     if (!ivp) return
+
+    if (
+      ivp.taylorApproximations.length > 0 &&
+      !window.confirm(
+        'Editing this IVP may result in its Taylor approximations being deleted. Continue?'
+      )
+    ) {
+      return
+    }
 
     setEditingIVPId(id)
 
@@ -860,6 +874,13 @@ function App() {
                           <div
                             key={approximation.id}
                             className="taylor-entry"
+                            onMouseEnter={() =>
+                              setHoveredTaylor({
+                                ivpId: ivp.id,
+                                approximationId: approximation.id,
+                              })
+                            }
+                            onMouseLeave={() => setHoveredTaylor(null)}
                           >
                             <div className="taylor-entry-header">
                               <div className="taylor-entry-info">
@@ -969,6 +990,7 @@ function App() {
               ivps={ivps}
               hoveredIVPId={hoveredIVPId}
               selectedIVPId={selectedIVPId}
+              hoveredTaylor={hoveredTaylor}
             />
           )}
         </section>

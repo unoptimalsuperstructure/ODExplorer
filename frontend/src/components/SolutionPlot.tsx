@@ -8,6 +8,10 @@ interface SolutionPlotProps {
   ivps: IVPEntry[]
   hoveredIVPId: string | null
   selectedIVPId: string | null
+  hoveredTaylor: {
+    ivpId: string
+    approximationId: string
+  } | null
 }
 
 function getIVPColour(id: string): string {
@@ -17,10 +21,25 @@ function getIVPColour(id: string): string {
   return `hsl(${hue}, 70%, 45%)`
 }
 
+function invertHSLColour(colour: string): string {
+  const match = colour.match(
+    /^hsl\((\d+),\s*(\d+)%,\s*(\d+)%\)$/,
+  )
+
+  if (!match) {
+    return colour
+  }
+
+  const [, hue, saturation, lightness] = match
+
+  return `hsl(${(Number(hue) + 180) % 360}, ${saturation}%, ${100 - Number(lightness)}%)`
+}
+
 function SolutionPlot({
   ivps,
   hoveredIVPId,
   selectedIVPId,
+  hoveredTaylor,
 }: SolutionPlotProps) {
   const traces = ivps
     .filter(ivp =>
@@ -44,7 +63,11 @@ function SolutionPlot({
 
       const isSelected = ivp.id === selectedIVPId
       const isHovered = ivp.id === hoveredIVPId
-      const isHighlighted = isSelected || isHovered
+      const isTaylorHovered = hoveredTaylor?.ivpId === ivp.id
+
+      const isHighlighted = isSelected || (
+        isHovered && !isTaylorHovered
+      )
       
       const commonTrace = {
         x: displayPoints.map(([x]) => x),
@@ -87,6 +110,12 @@ function SolutionPlot({
           approximation.coefficients !== null
         )
         .flatMap(approximation => {
+          const isApproximationHovered =
+            hoveredTaylor?.ivpId === ivp.id &&
+            hoveredTaylor.approximationId === approximation.id
+
+          const isTaylorHighlighted = isSelected || isApproximationHovered
+
           const coefficients = approximation.coefficients!
 
           const points = generateTaylorPoints(
@@ -104,12 +133,14 @@ function SolutionPlot({
             name: `Taylor (x₀ = ${approximation.x0}, degree ${approximation.degree})`,
             line: {
               color: getIVPColour(ivp.id),
-              width: 2,
+              width: isApproximationHovered ? 4 : 2,
               dash: 'dot' as const,
             },
-            opacity: isHighlighted ? 1 : 0.45,
+            opacity: isTaylorHighlighted ? 1 : 0.45,
             yaxis: 'y' as const,
           }
+
+          const curveColour = getIVPColour(ivp.id)
 
           const centreTrace = {
             x: [approximation.x0],
@@ -122,14 +153,14 @@ function SolutionPlot({
             mode: 'markers' as const,
             name: `Centre (x₀ = ${approximation.x0})`,
             marker: {
-              color: '#081828',
+              color: invertHSLColour(curveColour),
               size: 12,
               line: {
-                color: '#F7E7D7',
+                color: curveColour,
                 width: 2,
               },
             },
-            opacity: isHighlighted ? 1 : 0.45,
+            opacity: isTaylorHighlighted ? 1 : 0.45,
             yaxis: 'y' as const,
             showlegend: false,
           }
