@@ -168,6 +168,20 @@ function App() {
   const [taylorDegree, setTaylorDegree] = useState('5')
   const [taylorXMin, setTaylorXMin] = useState('')
   const [taylorXMax, setTaylorXMax] = useState('')
+  const hasVisiblePlot = ivps.some(ivp =>
+    (
+      ivp.points !== null &&
+      (
+        ivp.visibleY ||
+        (odePresets[ivp.ode].order >= 2 && ivp.visibleDy)
+      )
+    ) ||
+    ivp.taylorApproximations.some(
+      approximation =>
+        approximation.visible &&
+        approximation.coefficients !== null
+    )
+  )
   const [isTaylorEditorOpen, setIsTaylorEditorOpen] = useState(false)
   const [selectedTaylorIVPId, setSelectedTaylorIVPId] = useState<string | null>(null)
   const [editingTaylorId, setEditingTaylorId] = useState<string | null>(null)
@@ -216,8 +230,6 @@ function App() {
   }
 
   async function loadFromFile(file: File) {
-    const originalIVPs = ivps
-
     try {
       const text = await file.text()
       const result = parseIVPFile(text)
@@ -240,16 +252,13 @@ function App() {
 
       for (const ivp of importedIVPs) {
         if (!validateIVP(ivp)) {
-          alert('Import failed. Your original IVP list has been restored.')
+          alert('Import failed. No IVPs were imported.')
           return
         }
 
         const points = await calculateIVPEntry(ivp)
 
-        if (points === null) {
-          alert('Import failed. Your original IVP list has been restored.')
-          return
-        }
+        if (points === null) return
 
         calculatedIVPs.push({
           ...ivp,
@@ -266,7 +275,6 @@ function App() {
 
     } catch (error) {
       console.error('Failed to load IVP file:', error)
-      setIvps(originalIVPs)
       alert('Unable to read the IVP file.')
     }
   }
@@ -821,8 +829,10 @@ function App() {
                     <input
                       type="checkbox"
                       checked={ivp.visibleY}
-                      onChange={(event) => {
+                      onClick={event => {
                         event.stopPropagation()
+                      }}
+                      onChange={() => {
                         toggleIVPVisibility(ivp.id, 'y')
                       }}
                     />
@@ -836,8 +846,10 @@ function App() {
                       <input
                         type="checkbox"
                         checked={ivp.visibleDy}
-                        onChange={(event) => {
-                          event.stopPropagation()
+                        onClick={event => {
+                        event.stopPropagation()
+                        }}
+                        onChange={() => {
                           toggleIVPVisibility(ivp.id, 'dy')
                         }}
                       />
@@ -983,7 +995,7 @@ function App() {
             </div>
           </div>
 
-          {ivps.filter(ivp => (ivp.visibleY || ivp.visibleDy) && ivp.points !== null).length === 0 ? (
+          {!hasVisiblePlot ? (
             <p>Add an IVP to generate a graph.</p>
           ) : (
             <SolutionPlot

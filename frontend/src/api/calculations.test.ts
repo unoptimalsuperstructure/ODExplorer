@@ -77,6 +77,8 @@ describe('calculateTaylorApproximation', () => {
   })
 
   it('handles a backend error response', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
     const ivp: IVPEntry = {
       id: 'test-id',
       ode: 'exponential',
@@ -139,7 +141,7 @@ describe('calculateTaylorApproximation', () => {
     })
 
     vi.spyOn(globalThis, 'fetch')
-      .mockRejectedValueOnce(new Error('Network unavailable'))
+      .mockRejectedValueOnce(new TypeError('Network unavailable'))
 
     const alertMock = vi.fn()
     vi.stubGlobal('alert', alertMock)
@@ -180,7 +182,7 @@ describe('calculateTaylorApproximation', () => {
       .mockResolvedValueOnce({
         ok: true,
       } as Response)
-      .mockRejectedValueOnce(new Error('Network unavailable'))
+      .mockRejectedValueOnce(new TypeError('Network unavailable'))
 
     const alertMock = vi.fn()
     vi.stubGlobal('alert', alertMock)
@@ -235,7 +237,7 @@ describe('calculateTaylorApproximation', () => {
       }),
     )
     expect(alertMock).toHaveBeenCalledWith(
-      'Unable to connect to the server.',
+      'Failed to initialise CSRF cookie.',
     )
   })
 
@@ -274,7 +276,7 @@ describe('calculateTaylorApproximation', () => {
     expect(result).toBeNull()
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(alertMock).toHaveBeenCalledWith(
-      'Unable to connect to the server.',
+      'CSRF cookie was not set.',
     )
   })
 })

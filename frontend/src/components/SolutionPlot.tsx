@@ -175,8 +175,10 @@ function SolutionPlot({
         })
 
       return [
-        ...(ivp.visibleY ? [yTrace] : []),
-        ...(isSecondOrder && ivp.visibleDy ? [dyTrace] : []),
+        ...(ivp.points !== null && ivp.visibleY ? [yTrace] : []),
+        ...(ivp.points !== null && isSecondOrder && ivp.visibleDy
+          ? [dyTrace]
+          : []),
         ...taylorTraces,
       ]
     })
