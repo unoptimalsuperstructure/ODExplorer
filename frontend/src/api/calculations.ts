@@ -1,5 +1,5 @@
 import { odePresets } from '../data/odePresets'
-import type { IVPEntry, TaylorResponse } from '../types'
+import type { IVPEntry, Point, TaylorResponse } from '../types'
 
 function getCookie(name: string): string | null {
   const cookie = document.cookie
@@ -82,7 +82,7 @@ export async function calculateIVPEntry(ivp: IVPEntry) {
       }),
     })
 
-    const result = await parseApiResponse<{ points: any }>(response)
+    const result = await parseApiResponse<{ points: Point[] }>(response)
 
     return result.points
 
