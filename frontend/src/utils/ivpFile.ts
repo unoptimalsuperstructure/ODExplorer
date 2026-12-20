@@ -415,7 +415,14 @@ export function createIVPFile(ivps: IVPEntry[]): IVPFile {
       visibleDy: ivp.visibleDy,
       taylorApproximations: (ivp.taylorApproximations ?? [])
         .filter(hasValidTaylorCoefficients)
-        .map(({ id, ...approximation }) => approximation),
+        .map(({ x0, degree, coefficients, visible, xMin, xMax }) => ({
+        x0,
+        degree,
+        coefficients,
+        visible,
+        xMin,
+        xMax,
+      })),
     })),
   }
 }
