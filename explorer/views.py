@@ -8,6 +8,9 @@ from .solver import calculate_state_at
 from .taylor import taylor_polynomial, TaylorError
 from numbers import Real
 import math
+import logging
+
+logger = logging.getLogger(__name__)
 
 FORCING_FUNCTIONS = {
     "polynomial": PolynomialForcing,
@@ -103,6 +106,13 @@ def api_calculate(request):
         return JsonResponse(
             {"error": "The ODE is undefined at a point in the integration interval."},
             status=400
+        )
+
+    except Exception:
+        logger.exception("Unexpected error in API calculation.")
+        return JsonResponse(
+            {"error": "An unexpected server error occurred."},
+            status=500
         )
 
 
@@ -223,4 +233,11 @@ def api_taylor(request):
         return JsonResponse(
             {"error": "The ODE is undefined at a point in the integration interval."},
             status=400
+        )
+
+    except Exception:
+        logger.exception("Unexpected error in Taylor calculation.")
+        return JsonResponse(
+            {"error": "An unexpected server error occurred."},
+            status=500
         )

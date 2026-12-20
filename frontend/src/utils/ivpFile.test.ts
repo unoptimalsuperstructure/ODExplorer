@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createIVPFile, parseIVPFile } from './ivpFile'
-import type { IVPEntry, SavedIVP } from '../types'
+import type { IVPEntry, SavedIVPV1 } from '../types'
 import { odePresets, forcingPresets, type ODEType } from '../data/odePresets'
 
 function getNumericParameters(
@@ -28,11 +28,11 @@ const firstOrderODEType = firstOrderODE[0] as ODEType
 
 function makeSavedIVP(
   ode: ODEType,
-  overrides: Partial<SavedIVP> = {},
-): SavedIVP {
+  overrides: Partial<SavedIVPV1> = {},
+): SavedIVPV1 {
   const preset = odePresets[ode]
 
-  const base: SavedIVP = {
+  const base: SavedIVPV1 = {
     ode,
     parameters: getNumericParameters(preset.parameters),
     initialX: 0,
@@ -76,7 +76,7 @@ function makeFileText(
 describe('createIVPFile', () => {
   it('exports an empty IVP list', () => {
     expect(createIVPFile([])).toEqual({
-      version: 1,
+      version: 2,
       ivps: [],
     })
   })
@@ -99,7 +99,7 @@ describe('createIVPFile', () => {
 
     const result = createIVPFile([ivp])
 
-    expect(result.version).toBe(1)
+    expect(result.version).toBe(2)
     expect(result.ivps).toHaveLength(1)
     expect(result.ivps[0]).toEqual({
       ode: ivp.ode,
@@ -200,6 +200,106 @@ describe('createIVPFile', () => {
 
     expect(ivps).toEqual(original)
   })
+
+  it('exports Taylor approximations without their IDs', () => {
+  const ivp: IVPEntry = {
+    id: 'test-id',
+    ode: 'logistic',
+    parameters: { a: 2, b: 3 },
+    initialX: 0,
+    initialY: 1,
+    method: 'rk4',
+    stepSize: 0.1,
+    finalX: 2,
+    points: null,
+    visibleY: true,
+    visibleDy: false,
+    taylorApproximations: [{
+      id: 'taylor-id',
+      x0: 0.5,
+      degree: 2,
+      coefficients: [1, 2, 3],
+      visible: true,
+      xMin: 0,
+      xMax: 2,
+    }],
+  }
+
+  const result = createIVPFile([ivp])
+
+  expect(result.version).toBe(2)
+  expect(result.ivps[0].taylorApproximations).toEqual([{
+    x0: 0.5,
+    degree: 2,
+    coefficients: [1, 2, 3],
+    visible: true,
+    xMin: 0,
+    xMax: 2,
+  }])
+
+  expect(result.ivps[0].taylorApproximations[0])
+    .not.toHaveProperty('id')
+  })
+
+  it('omits Taylor approximations with invalid coefficients', () => {
+    const ivp: IVPEntry = {
+      id: 'test-id',
+      ode: 'logistic',
+      parameters: { a: 2, b: 3 },
+      initialX: 0,
+      initialY: 1,
+      method: 'rk4',
+      stepSize: 0.1,
+      finalX: 2,
+      points: null,
+      visibleY: true,
+      visibleDy: false,
+      taylorApproximations: [
+        {
+          id: 'valid',
+          x0: 0.5,
+          degree: 2,
+          coefficients: [1, 2, 3],
+          visible: true,
+          xMin: 0,
+          xMax: 2,
+        },
+        {
+          id: 'null-coefficients',
+          x0: 0.5,
+          degree: 2,
+          coefficients: null,
+          visible: true,
+          xMin: 0,
+          xMax: 2,
+        },
+        {
+          id: 'wrong-length',
+          x0: 0.5,
+          degree: 2,
+          coefficients: [1, 2],
+          visible: true,
+          xMin: 0,
+          xMax: 2,
+        },
+        {
+          id: 'non-finite',
+          x0: 0.5,
+          degree: 2,
+          coefficients: [1, NaN, 3],
+          visible: true,
+          xMin: 0,
+          xMax: 2,
+        },
+      ],
+    }
+
+    const result = createIVPFile([ivp])
+
+    expect(result.ivps[0].taylorApproximations).toHaveLength(1)
+    expect(result.ivps[0].taylorApproximations[0].coefficients)
+      .toEqual([1, 2, 3])
+  })
 })
 
 // Tests loading IVP files.
@@ -293,7 +393,7 @@ describe('parseIVPFile', () => {
   })
 
     it('rejects unsupported file versions', () => {
-    const result = parseIVPFile(makeFileText([], 2))
+    const result = parseIVPFile(makeFileText([], -1))
 
     expect(result).toEqual({
         success: false,
@@ -429,4 +529,347 @@ describe('parseIVPFile', () => {
     expect(result.ivps[0]).not.toHaveProperty('someFutureProperty')
     expect(result.ivps[0].parameters).not.toHaveProperty('unknownParameter')
     })
+})
+
+describe('parseIVPFile v2', () => {
+  it('successfully imports a Taylor approximation', () => {
+    const savedIVP = {
+      ...makeSavedIVP(firstOrderODEType),
+      taylorApproximations: [{
+        x0: 0.5,
+        degree: 2,
+        coefficients: [1, 2, 3],
+        visible: true,
+        xMin: 0,
+        xMax: 1,
+      }],
+    }
+
+    const result = parseIVPFile(
+      makeFileText([savedIVP], 2),
+      () => 'generated-id',
+    )
+
+    expect(result.success).toBe(true)
+
+    if (!result.success) return
+
+    expect(result.ivps[0].taylorApproximations).toEqual([{
+      id: 'generated-id',
+      x0: 0.5,
+      degree: 2,
+      coefficients: [1, 2, 3],
+      visible: true,
+      xMin: 0,
+      xMax: 1,
+    }])
+  })
+
+  it('generates a different ID for every imported approximation', () => {
+    const savedIVP = {
+      ...makeSavedIVP(firstOrderODEType),
+      taylorApproximations: [
+        {
+          x0: 0,
+          degree: 1,
+          coefficients: [1, 2],
+          visible: true,
+          xMin: 0,
+          xMax: 1,
+        },
+        {
+          x0: 0.5,
+          degree: 2,
+          coefficients: [1, 2, 3],
+          visible: false,
+          xMin: 0,
+          xMax: 1,
+        },
+      ],
+    }
+
+    let id = 0
+
+    const result = parseIVPFile(
+      makeFileText([savedIVP], 2),
+      () => `generated-${++id}`,
+    )
+
+    expect(result.success).toBe(true)
+
+    if (!result.success) return
+
+    expect(result.ivps[0].id).toBe('generated-1')
+    expect(
+      result.ivps[0].taylorApproximations.map(approximation => approximation.id),
+    ).toEqual(['generated-2', 'generated-3'])
+  })
+
+  it('allows the expansion centre outside the plotting interval', () => {
+    const savedIVP = {
+      ...makeSavedIVP(firstOrderODEType),
+      taylorApproximations: [{
+        x0: 0,
+        degree: 1,
+        coefficients: [1, 2],
+        visible: true,
+        xMin: 0.5,
+        xMax: 1,
+      }],
+    }
+
+    const result = parseIVPFile(
+      makeFileText([savedIVP], 2),
+      () => 'generated-id',
+    )
+
+    expect(result.success).toBe(true)
+  })
+
+  it.each([
+    ['x0 below the IVP interval', { x0: -0.1 }],
+    ['x0 above the IVP interval', { x0: 1.1 }],
+    ['non-integer degree', { degree: 2.5 }],
+    ['degree below 1', { degree: 0 }],
+    ['degree above 10', { degree: 11 }],
+    ['missing coefficient', { coefficients: [1, 2] }],
+    ['extra coefficient', { coefficients: [1, 2, 3, 4] }],
+    ['non-finite coefficient', { coefficients: [1, Infinity, 3] }],
+    ['invalid visibility flag', { visible: 'true' }],
+    ['xMin below the IVP interval', { xMin: -0.1 }],
+    ['xMax above the IVP interval', { xMax: 1.1 }],
+    ['xMin equal to xMax', { xMin: 0.5, xMax: 0.5 }],
+    ['xMin greater than xMax', { xMin: 0.8, xMax: 0.2 }],
+  ])('rejects an approximation with %s', (_description, override) => {
+    const savedIVP = {
+      ...makeSavedIVP(firstOrderODEType),
+      taylorApproximations: [{
+        x0: 0.5,
+        degree: 2,
+        coefficients: [1, 2, 3],
+        visible: true,
+        xMin: 0,
+        xMax: 1,
+        ...override,
+      }],
+    }
+
+    const result = parseIVPFile(makeFileText([savedIVP], 2))
+
+    expect(result).toEqual({
+      success: false,
+      error: 'invalid-ivp',
+    })
+  })
+
+  it('rejects a non-array Taylor approximation list', () => {
+    const savedIVP = {
+      ...makeSavedIVP(firstOrderODEType),
+      taylorApproximations: {},
+    }
+
+    const result = parseIVPFile(makeFileText([savedIVP], 2))
+
+    expect(result).toEqual({
+      success: false,
+      error: 'invalid-ivp',
+    })
+  })
+
+  it('rejects an invalid approximation even if other approximations are valid', () => {
+    const savedIVP = {
+      ...makeSavedIVP(firstOrderODEType),
+      taylorApproximations: [
+        {
+          x0: 0.5,
+          degree: 1,
+          coefficients: [1, 2],
+          visible: true,
+          xMin: 0,
+          xMax: 1,
+        },
+        {
+          x0: 0.5,
+          degree: 2,
+          coefficients: [1, 2],
+          visible: true,
+          xMin: 0,
+          xMax: 1,
+        },
+      ],
+    }
+
+    const result = parseIVPFile(makeFileText([savedIVP], 2))
+
+    expect(result).toEqual({
+      success: false,
+      error: 'invalid-ivp',
+    })
+  })
+})
+
+describe('v2 round-trip', () => {
+  it('preserves IVP settings and Taylor approximations', () => {
+    const ivps: IVPEntry[] = [
+      {
+        id: 'first-id',
+        ode: 'gompertz',
+        parameters: { r: 5, K: 100 },
+        initialX: 0,
+        initialY: 1,
+        method: 'euler-method',
+        stepSize: 0.01,
+        finalX: 2,
+        points: [[0, 1], [0.01, 1.05]],
+        visibleY: true,
+        visibleDy: false,
+        taylorApproximations: [{
+          id: 'first-taylor-id',
+          x0: 1,
+          degree: 2,
+          coefficients: [96.5, 14.8, -36.1],
+          visible: true,
+          xMin: 0.5,
+          xMax: 1.5,
+        }],
+      },
+      {
+        id: 'second-id',
+        ode: 'second-order-linear',
+        parameters: { a: 1, b: 3, c: 2 },
+        initialX: -1,
+        initialY: -1,
+        initialDy: 0,
+        forcing: {
+          type: 'polynomial',
+          parameters: { p: 4, q: 5, r: 6 },
+        },
+        method: 'heun-method',
+        stepSize: 0.01,
+        finalX: 2,
+        points: [[-1, [-1, 0]]],
+        visibleY: true,
+        visibleDy: true,
+        taylorApproximations: [{
+          id: 'second-taylor-id',
+          x0: 0.5,
+          degree: 3,
+          coefficients: [1.2, 2, 0.5, 0.3],
+          visible: false,
+          xMin: 0,
+          xMax: 1,
+        }],
+      },
+    ]
+
+    const savedFile = createIVPFile(ivps)
+
+    let id = 0
+
+    const result = parseIVPFile(
+      JSON.stringify(savedFile),
+      () => `imported-${++id}`,
+    )
+
+    expect(result.success).toBe(true)
+
+    if (!result.success) return
+
+    // IDs are regenerated and numerical points are not imported.
+    expect(result.ivps.map(ivp => ivp.id)).toEqual([
+      'imported-1',
+      'imported-3',
+    ])
+
+    expect(result.ivps[0].taylorApproximations[0].id)
+      .toBe('imported-2')
+
+    expect(result.ivps[1].taylorApproximations[0].id)
+      .toBe('imported-4')
+
+    expect(result.ivps.every(ivp => ivp.points === null)).toBe(true)
+
+    // Exporting the imported IVPs should reproduce the saved file.
+    expect(createIVPFile(result.ivps)).toEqual(savedFile)
+  })
+
+  it.each([
+    ['null entry', null],
+    ['number entry', 123],
+    ['string entry', 'invalid'],
+    ['array entry', []],
+  ])('rejects a Taylor approximation with a %s', (_description, approximation) => {
+    const savedIVP = {
+      ...makeSavedIVP(firstOrderODEType),
+      taylorApproximations: [approximation],
+    }
+
+    const result = parseIVPFile(makeFileText([savedIVP], 2))
+
+    expect(result).toEqual({
+      success: false,
+      error: 'invalid-ivp',
+    })
+  })
+
+  it.each([
+    ['null coefficient', [1, null, 3]],
+    ['string coefficient', [1, '2', 3]],
+    ['object coefficient', [1, {}, 3]],
+    ['nested array coefficient', [1, [2], 3]],
+  ])('rejects an approximation with a %s', (_description, coefficients) => {
+    const savedIVP = {
+      ...makeSavedIVP(firstOrderODEType),
+      taylorApproximations: [{
+        x0: 0.5,
+        degree: 2,
+        coefficients,
+        visible: true,
+        xMin: 0,
+        xMax: 1,
+      }],
+    }
+
+    const result = parseIVPFile(makeFileText([savedIVP], 2))
+
+    expect(result).toEqual({
+      success: false,
+      error: 'invalid-ivp',
+    })
+  })
+
+  it('rejects the entire file if a later IVP has an invalid approximation', () => {
+    const validIVP = {
+      ...makeSavedIVP(firstOrderODEType),
+      taylorApproximations: [{
+        x0: 0.5,
+        degree: 1,
+        coefficients: [1, 2],
+        visible: true,
+        xMin: 0,
+        xMax: 1,
+      }],
+    }
+
+    const invalidIVP = {
+      ...makeSavedIVP(firstOrderODEType),
+      taylorApproximations: [{
+        x0: 0.5,
+        degree: 2,
+        coefficients: [1, 2],
+        visible: true,
+        xMin: 0,
+        xMax: 1,
+      }],
+    }
+
+    const result = parseIVPFile(
+      makeFileText([validIVP, invalidIVP], 2),
+    )
+
+    expect(result).toEqual({
+      success: false,
+      error: 'invalid-ivp',
+    })
+  })
 })

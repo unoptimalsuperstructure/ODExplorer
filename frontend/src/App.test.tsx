@@ -259,6 +259,46 @@ it('preserves the existing approximation when an edit calculation fails', async 
   expect(mockCalculateTaylorApproximation).toHaveBeenCalledTimes(2)
 })
 
+it('keeps the plot visible when only a Taylor approximation is visible', async () => {
+  const user = userEvent.setup()
+
+  render(<App />)
+
+  const ivpEntry = await createIVPAndTaylorApproximation(user)
+
+  // The plot should initially be visible.
+  expect(screen.getByTestId('solution-plot')).toBeInTheDocument()
+
+  // Hide the numerical solution.
+  const yCheckbox = within(ivpEntry).getByRole('checkbox', {
+    name: /Show y/,
+  })
+
+  await user.click(yCheckbox)
+
+  expect(yCheckbox).not.toBeChecked()
+
+  // The visible Taylor approximation should keep the plot rendered.
+  expect(screen.getByTestId('solution-plot')).toBeInTheDocument()
+
+  // Hide the Taylor approximation as well.
+  const taylorEntry = ivpEntry.querySelector<HTMLElement>('.taylor-entry')
+
+  if (!taylorEntry) {
+    throw new Error('Taylor approximation entry was not rendered.')
+  }
+
+  const taylorCheckbox = within(taylorEntry).getByRole('checkbox', {
+    name: 'Show',
+  })
+
+  await user.click(taylorCheckbox)
+
+  // With no visible curves remaining, the empty-state message should appear.
+  expect(screen.queryByTestId('solution-plot')).not.toBeInTheDocument()
+  expect(screen.getByText('Add an IVP to generate a graph.')).toBeInTheDocument()
+})
+
 it('does not open the IVP editor when the initial warning is cancelled', async () => {
   const user = userEvent.setup()
   const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)

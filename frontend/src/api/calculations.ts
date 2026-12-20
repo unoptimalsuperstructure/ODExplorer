@@ -6,26 +6,60 @@ function getCookie(name: string): string | null {
     .split('; ')
     .find(row => row.startsWith(`${name}=`))
 
-  return cookie ? decodeURIComponent(cookie.split('=')[1]) : null
+  return cookie
+  ? decodeURIComponent(cookie.slice(cookie.indexOf('=') + 1))
+  : null
+}
+
+async function getCsrfToken(): Promise<string> {
+  const response = await fetch('/explorer/api/csrf/', {
+    method: 'GET',
+    credentials: 'include',
+    cache: 'no-store',
+  })
+
+  if (!response.ok) {
+    throw new Error('Failed to initialise CSRF cookie.')
+  }
+
+  const csrfToken = getCookie('csrftoken')
+
+  if (!csrfToken) {
+    throw new Error('CSRF cookie was not set.')
+  }
+
+  return csrfToken
+}
+
+async function parseApiResponse<T>(response: Response): Promise<T> {
+  let result: unknown
+
+  try {
+    result = await response.json()
+  } catch {
+    throw new Error(
+      `Server returned an invalid response (HTTP ${response.status}).`
+    )
+  }
+
+  if (!response.ok) {
+    const errorMessage =
+      typeof result === 'object' &&
+      result !== null &&
+      'error' in result &&
+      typeof result.error === 'string'
+        ? result.error
+        : `Request failed (HTTP ${response.status}).`
+
+    throw new Error(errorMessage)
+  }
+
+  return result as T
 }
 
 export async function calculateIVPEntry(ivp: IVPEntry) {
   try {
-    const csrfResponse = await fetch('/explorer/api/csrf/', {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    })
-
-    if (!csrfResponse.ok) {
-      throw new Error('Failed to initialise CSRF cookie.')
-    }
-
-    const csrfToken = getCookie('csrftoken')
-
-    if (!csrfToken) {
-      throw new Error('CSRF cookie was not set.')
-    }
+    const csrfToken = await getCsrfToken()
 
     const response = await fetch('/explorer/api/calculate/', {
       method: 'POST',
@@ -48,18 +82,21 @@ export async function calculateIVPEntry(ivp: IVPEntry) {
       }),
     })
 
-    const result = await response.json()
-
-    if (!response.ok) {
-      alert(result.error)
-      return null
-    }
+    const result = await parseApiResponse<{ points: any }>(response)
 
     return result.points
 
   } catch (error) {
     console.error('API request failed:', error)
-    alert('Unable to connect to the server.')
+
+    alert(
+      error instanceof TypeError
+        ? 'Unable to connect to the server.'
+        : error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.'
+    )
+
     return null
   }
 }
@@ -70,21 +107,7 @@ export async function calculateTaylorApproximation(
   degree: number,
 ): Promise<TaylorResponse | null> {
   try {
-    const csrfResponse = await fetch('/explorer/api/csrf/', {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    })
-
-    if (!csrfResponse.ok) {
-      throw new Error('Failed to initialise CSRF cookie.')
-    }
-
-    const csrfToken = getCookie('csrftoken')
-
-    if (!csrfToken) {
-      throw new Error('CSRF cookie was not set.')
-    }
+    const csrfToken = await getCsrfToken()
 
     const response = await fetch('/explorer/api/taylor/', {
       method: 'POST',
@@ -109,18 +132,19 @@ export async function calculateTaylorApproximation(
       }),
     })
 
-    const result = await response.json()
-
-    if (!response.ok) {
-      alert(result.error)
-      return null
-    }
-
-    return result as TaylorResponse
+    return await parseApiResponse<TaylorResponse>(response)
 
   } catch (error) {
     console.error('Taylor API request failed:', error)
-    alert('Unable to connect to the server.')
+
+    alert(
+      error instanceof TypeError
+        ? 'Unable to connect to the server.'
+        : error instanceof Error
+          ? error.message
+          : 'An unexpected error occurred.'
+    )
+
     return null
   }
 }

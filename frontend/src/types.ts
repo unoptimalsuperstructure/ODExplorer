@@ -22,12 +22,28 @@ export interface IVPEntry {
   taylorApproximations: TaylorApproximation[]
 }
 
-export type SavedIVP = Omit<IVPEntry, 'id' | 'points'>
+export type SavedTaylorApproximation =
+  Omit<TaylorApproximation, 'id'>
 
-export interface IVPFile {
-  version: number
-  ivps: SavedIVP[]
+export type SavedIVPV1 =
+  Omit<IVPEntry, 'id' | 'points'>
+
+export type SavedIVPV2 =
+  Omit<IVPEntry, 'id' | 'points' | 'taylorApproximations'> & {
+    taylorApproximations: SavedTaylorApproximation[]
+  }
+
+export interface IVPFileV1 {
+  version: 1
+  ivps: SavedIVPV1[]
 }
+
+export interface IVPFileV2 {
+  version: 2
+  ivps: SavedIVPV2[]
+}
+
+export type IVPFile = IVPFileV1 | IVPFileV2
 
 export interface NumberParameter {
   type: 'number'
