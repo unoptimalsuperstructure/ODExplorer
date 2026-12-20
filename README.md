@@ -38,9 +38,13 @@ source .venv/bin/activate
 
 **Important:** ODExplorer uses a Python virtual environment to isolate its dependencies from other Python projects on your system. Installing the requirements may install different versions of packages already present in your environment. Activate the virtual environment before installing dependencies.
 
+For development, including running the backend tests, install:
+
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt
 ```
+
+This installs both the application dependencies listed in `requirements.txt` and the additional development dependencies.
 
 ### 4. Configure environment variables
 
@@ -82,11 +86,13 @@ Navigate to the frontend directory:
 cd frontend
 ```
 
-Install the dependencies:
+Install the dependencies using the lockfile:
 
 ```bash
-npm install
+npm ci
 ```
+
+This installs the frontend dependencies, including development and testing tools such as Vitest and React Testing Library.
 
 Return to the project root:
 
@@ -139,6 +145,16 @@ Visit:
 Vite serves the React calculator and proxies requests for Django pages and API endpoints to the Django backend.
 
 Both development servers must remain running while using the application.
+
+## Developer testing
+
+Backend tests (from project root): `python -m pytest`
+
+Frontend tests (from frontend/): `npm run test -- --run`
+
+Frontend linting: `npm run lint`
+
+Frontend production build: `npm run build`
 
 ## Project structure
 

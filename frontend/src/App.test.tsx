@@ -106,8 +106,6 @@ async function createIVPAndTaylorApproximation(
 
   await user.click(screen.getByRole('button', { name: 'Calculate' }))
 
-  screen.debug()
-
   await waitFor(() => {
     expect(mockCalculateTaylorApproximation).toHaveBeenCalledTimes(1)
   })
@@ -261,8 +259,33 @@ it('preserves the existing approximation when an edit calculation fails', async 
   expect(mockCalculateTaylorApproximation).toHaveBeenCalledTimes(2)
 })
 
+it('does not open the IVP editor when the initial warning is cancelled', async () => {
+  const user = userEvent.setup()
+  const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+
+  render(<App />)
+
+  const ivpEntry = await createIVPAndTaylorApproximation(user)
+
+  await user.click(
+    within(ivpEntry).getByRole('button', { name: 'Edit IVP' }),
+  )
+
+  expect(confirmSpy).toHaveBeenCalledTimes(1)
+
+  // The IVP editor should remain closed.
+  expect(screen.queryByLabelText(/Step size/)).not.toBeInTheDocument()
+
+  // No recalculation should have occurred.
+  expect(mockCalculateIVPEntry).toHaveBeenCalledTimes(1)
+
+  // The existing approximation should remain untouched.
+  expect(ivpEntry.querySelectorAll('.taylor-entry')).toHaveLength(1)
+})
+
 it('preserves Taylor approximations when saving an unchanged IVP', async () => {
   const user = userEvent.setup()
+  const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
 
   render(<App />)
 
@@ -280,6 +303,11 @@ it('preserves Taylor approximations when saving an unchanged IVP', async () => {
     expect(mockCalculateIVPEntry).toHaveBeenCalledTimes(2)
   })
 
+  expect(confirmSpy).toHaveBeenCalledTimes(1)
+  expect(confirmSpy).not.toHaveBeenCalledWith(
+    'Changing this IVP will delete all its Taylor approximations. Continue?',
+  )
+
   // The original Taylor approximation should still be present.
   expect(ivpEntry.querySelectorAll('.taylor-entry')).toHaveLength(1)
   expect(ivpEntry).toHaveTextContent('x₀ = 0.5')
@@ -288,9 +316,63 @@ it('preserves Taylor approximations when saving an unchanged IVP', async () => {
   expect(mockCalculateTaylorApproximation).toHaveBeenCalledTimes(1)
 })
 
+
+it('does not show Taylor deletion warnings when an IVP has no approximations', async () => {
+  const user = userEvent.setup()
+  const confirmSpy = vi.spyOn(window, 'confirm')
+
+  render(<App />)
+
+  // Create an IVP without Taylor approximations.
+  await user.click(screen.getByRole('button', { name: 'Add IVP' }))
+  await user.click(screen.getByRole('button', { name: 'Calculate' }))
+
+  await waitFor(() => {
+    expect(mockCalculateIVPEntry).toHaveBeenCalledTimes(1)
+  })
+
+  const ivpEntry = screen
+    .getByRole('heading', { name: 'Exponential' })
+    .closest<HTMLElement>('.ivp-entry')
+
+  if (!ivpEntry) {
+    throw new Error('IVP entry was not rendered.')
+  }
+
+  expect(ivpEntry).toHaveTextContent('Taylor Approximations (0)')
+
+  // Open the IVP editor.
+  await user.click(
+    within(ivpEntry).getByRole('button', { name: 'Edit IVP' }),
+  )
+
+  expect(confirmSpy).not.toHaveBeenCalled()
+
+  // Change the step size.
+  const stepSizeInput = screen.getByLabelText(/Step size/)
+  await user.clear(stepSizeInput)
+  await user.type(stepSizeInput, '0.05')
+
+  // Save the changed IVP.
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }))
+
+  await waitFor(() => {
+    expect(mockCalculateIVPEntry).toHaveBeenCalledTimes(2)
+  })
+
+  // Neither editing nor saving should have triggered a warning.
+  expect(confirmSpy).not.toHaveBeenCalled()
+
+  // The IVP should remain, with no Taylor approximations.
+  expect(ivpEntry).toHaveTextContent('Taylor Approximations (0)')
+})
+
 it('preserves Taylor approximations when confirmation to change an IVP is cancelled', async () => {
   const user = userEvent.setup()
-  const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  const confirmSpy = vi
+    .spyOn(window, 'confirm')
+    .mockReturnValueOnce(true)
+    .mockReturnValueOnce(false)
 
   render(<App />)
 
@@ -308,7 +390,10 @@ it('preserves Taylor approximations when confirmation to change an IVP is cancel
   await user.click(screen.getByRole('button', { name: 'Save Changes' }))
 
   // The user should be asked to confirm deletion of approximations.
-  expect(confirmSpy).toHaveBeenCalledWith(
+  expect(confirmSpy).toHaveBeenCalledTimes(2)
+
+  expect(confirmSpy).toHaveBeenNthCalledWith(
+    2,
     'Changing this IVP will delete all its Taylor approximations. Continue?',
   )
 
@@ -324,7 +409,9 @@ it('preserves Taylor approximations when confirmation to change an IVP is cancel
 
 it('deletes Taylor approximations when an IVP change is confirmed', async () => {
   const user = userEvent.setup()
-  const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const confirmSpy = vi
+    .spyOn(window, 'confirm')
+    .mockReturnValue(true)
 
   render(<App />)
 
@@ -342,7 +429,10 @@ it('deletes Taylor approximations when an IVP change is confirmed', async () => 
   await user.click(screen.getByRole('button', { name: 'Save Changes' }))
 
   // Confirm that deletion was requested.
-  expect(confirmSpy).toHaveBeenCalledWith(
+  expect(confirmSpy).toHaveBeenCalledTimes(2)
+
+  expect(confirmSpy).toHaveBeenNthCalledWith(
+    2,
     'Changing this IVP will delete all its Taylor approximations. Continue?',
   )
 
@@ -382,7 +472,10 @@ it('preserves the original IVP and Taylor approximations when recalculation fail
 
   await user.click(screen.getByRole('button', { name: 'Save Changes' }))
 
-  expect(confirmSpy).toHaveBeenCalledWith(
+  expect(confirmSpy).toHaveBeenCalledTimes(2)
+
+  expect(confirmSpy).toHaveBeenNthCalledWith(
+    2,
     'Changing this IVP will delete all its Taylor approximations. Continue?',
   )
 
@@ -485,7 +578,9 @@ it('can delete an IVP without Taylor approximations', async () => {
     within(ivpEntry).getByRole('button', { name: 'Delete IVP' }),
   )
 
-  expect(confirmSpy).toHaveBeenCalled()
+  expect(confirmSpy).toHaveBeenCalledTimes(1)
+
+  expect(confirmSpy.mock.calls[0][0]).not.toContain('Taylor')
 
   await waitFor(() => {
     expect(screen.getByText('No IVPs created yet.')).toBeInTheDocument()

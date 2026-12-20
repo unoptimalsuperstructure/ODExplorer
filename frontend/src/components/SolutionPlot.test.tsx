@@ -62,6 +62,7 @@ describe('SolutionPlot', () => {
         ivps={[ivp]}
         hoveredIVPId={null}
         selectedIVPId={null}
+        hoveredTaylor={null}
       />,
     )
 
@@ -95,6 +96,7 @@ describe('SolutionPlot', () => {
         ivps={[ivp]}
         hoveredIVPId={null}
         selectedIVPId={null}
+        hoveredTaylor={null}
       />,
     )
 
@@ -127,6 +129,7 @@ describe('SolutionPlot', () => {
         ivps={[ivp]}
         hoveredIVPId={null}
         selectedIVPId={null}
+        hoveredTaylor={null}
       />,
     )
 
@@ -166,6 +169,7 @@ describe('SolutionPlot', () => {
         ivps={[ivp]}
         hoveredIVPId={null}
         selectedIVPId={null}
+        hoveredTaylor={null}
       />,
     )
 
@@ -208,6 +212,7 @@ describe('SolutionPlot', () => {
         ivps={[ivp]}
         hoveredIVPId={null}
         selectedIVPId={null}
+        hoveredTaylor={null}
       />,
     )
 
@@ -247,6 +252,7 @@ describe('SolutionPlot', () => {
         ivps={[ivp]}
         hoveredIVPId={null}
         selectedIVPId={null}
+        hoveredTaylor={null}
       />,
     )
 
@@ -287,6 +293,7 @@ describe('SolutionPlot', () => {
         ivps={[ivp]}
         hoveredIVPId={null}
         selectedIVPId={null}
+        hoveredTaylor={null}
       />,
     )
 
