@@ -73,3 +73,4 @@ jobs:
           DJANGO_SECRET_KEY: ci-test-secret-key
           DEBUG: 'False'
           ALLOWED_HOSTS: localhost
+          SECURE_SSL_REDIRECT: 'False'
