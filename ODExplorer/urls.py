@@ -28,5 +28,9 @@ urlpatterns = [
     path('home/', views.homepage),
     path('about/', views.about),
     path('posts/', include('posts.urls')),
-    path('explorer/', include('explorer.urls'))
+    path('explorer/', RedirectView.as_view(
+        url='https://od-explorer-red.vercel.app/explorer/',
+        permanent=False
+    )),
+    path('explorer/', include('explorer.urls')),
 ]
