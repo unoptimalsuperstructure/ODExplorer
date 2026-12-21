@@ -35,6 +35,10 @@
       "destination": "https://odexplorer.onrender.com/explorer/api/calculate/"
     },
     {
+      "source": "/explorer/api/taylor/",
+      "destination": "https://odexplorer.onrender.com/explorer/api/taylor/"
+    },
+    {
       "source": "/explorer/api/:path*",
       "destination": "https://odexplorer.onrender.com/explorer/api/:path*"
     },
