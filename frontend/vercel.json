@@ -19,7 +19,7 @@
       "destination": "https://odexplorer.onrender.com/posts/:path*"
     },
     {
-      "source": "/about",
+      "source": "/about/",
       "destination": "https://odexplorer.onrender.com/about/"
     },
     {
