@@ -51,6 +51,10 @@
       "destination": "https://odexplorer.onrender.com/"
     },
     {
+      "source": "/home-test",
+      "destination": "https://odexplorer.onrender.com/"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
