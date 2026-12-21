@@ -11,8 +11,8 @@
       "destination": "https://odexplorer.onrender.com/admin/:path*"
     },
     {
-      "source": "/posts",
-      "destination": "https://odexplorer.onrender.com/posts"
+      "source": "/posts/",
+      "destination": "https://odexplorer.onrender.com/posts/"
     },
     {
       "source": "/posts/:path*",
