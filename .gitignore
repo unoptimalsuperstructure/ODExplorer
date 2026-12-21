@@ -31,3 +31,7 @@ Thumbs.db
 
 # Structure
 structure.txt
+
+# SQLite databases
+*.sqlite3
+*.db
