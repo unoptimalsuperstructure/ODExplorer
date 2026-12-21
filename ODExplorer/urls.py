@@ -16,11 +16,15 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.views.generic import RedirectView
 from . import views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('', views.homepage),
+    path('', RedirectView.as_view(
+        url='https://od-explorer-red.vercel.app/',
+        permanent=False
+    )),
     path('about/', views.about),
     path('posts/', include('posts.urls')),
     path('explorer/', include('explorer.urls'))
