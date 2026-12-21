@@ -47,8 +47,8 @@
       "destination": "https://odexplorer.onrender.com/static/:path*"
     },
     {
-    "source": "/render-test",
-    "destination": "https://odexplorer.onrender.com/about/"
+      "source": "/",
+      "destination": "https://odexplorer.onrender.com/"
     },
     {
       "source": "/(.*)",
