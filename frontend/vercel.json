@@ -9,7 +9,7 @@
   ],
   "rewrites": [
     {
-      "source": "/admin",
+      "source": "/admin/",
       "destination": "https://odexplorer.onrender.com/admin/"
     },
     {

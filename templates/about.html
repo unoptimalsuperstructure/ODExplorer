@@ -22,11 +22,24 @@
     <br>
     <h3>What ODExplorer can do</h3>
     <p>
-        - Solve supported first-order ODEs numerically from user-specified initial conditions.<br>
+        - Solve supported first-order and second-order ODEs numerically from user-specified initial conditions.<br>
         - Compare the results produced by different numerical methods and step sizes.<br>
         - Visualise numerical solutions as graphs.<br>
         - Handle certain computational errors, such as division by zero during a derivative
         evaluation, without crashing the application.
+    </p>
+    <h3>Taylor polynomial approximations</h3>
+    <p>
+        - Generate Taylor polynomial approximations of ODE solutions about a user-selected expansion centre.<br>
+        - Specify the degree of the Taylor polynomial to control the order of approximation.<br>
+        - Compare Taylor approximations with numerical solution curves to explore how the polynomial approximates<br>
+        the solution near the expansion centre.<br>
+    </p>
+    <p>
+        Taylor coefficients are computed using the ODE and the estimated solution state at the selected expansion centre.<br>
+        The accuracy of the approximation depends on the degree of the polynomial and the behaviour of the underlying<br>
+        solution near that centre. Taylor approximations are local approximations and should not be assumed to remain<br>
+        accurate over the entire integration interval.
     </p>
     <br>
     <h3>What ODExplorer cannot guarantee</h3>
@@ -53,5 +66,5 @@
         their chosen integration interval, and interpret numerical results accordingly.
     </p>
     <br>
-    <p>Last updated by KosmosKosumo on 9 December 2026.</p>
+    <p>Last updated by KosmosKosumo on 21 December 2026.</p>
 {% endblock %}
