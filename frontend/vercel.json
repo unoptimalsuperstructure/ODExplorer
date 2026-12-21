@@ -4,7 +4,7 @@
   "routes": [
     {
       "src": "^/$",
-      "dest": "https://odexplorer.onrender.com/"
+      "dest": "https://odexplorer.onrender.com/home/"
     }
   ],
   "rewrites": [

@@ -25,6 +25,7 @@ urlpatterns = [
         url='https://od-explorer-red.vercel.app/',
         permanent=False
     )),
+    path('home/', views.homepage),
     path('about/', views.about),
     path('posts/', include('posts.urls')),
     path('explorer/', include('explorer.urls'))
