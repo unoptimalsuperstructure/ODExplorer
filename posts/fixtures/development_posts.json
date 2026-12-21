@@ -1,0 +1,132 @@
+[
+{
+  "model": "posts.post",
+  "pk": 4,
+  "fields": {
+    "title": "ODExplorer v0.0.0",
+    "body": "Hello there! This is the very first blog post of ODExplorer. To tell you the truth, this is a rather boring blog post, because there are no ODE-solving features to speak of as of this version. This is mainly a test version to build a very simple Django page :P\r\n\r\nDo stay tuned for more updates as I get this thing working!\r\n\r\n- KosmosKosumo",
+    "slug": "v0-0-0",
+    "date": "2026-12-02T17:31:06.720Z"
+  }
+},
+{
+  "model": "posts.post",
+  "pk": 5,
+  "fields": {
+    "title": "ODExplorer v0.0.1",
+    "body": "In this version we have implemented Euler, Heun and RK4 for exponential growth/decay and logistic growth ODEs. For now, a successful calculation simply prints a list of points. I'll think of beautifying things up very soon.\r\n\r\n- KosmosKosumo",
+    "slug": "v0-0-1",
+    "date": "2026-12-03T14:44:16.692Z"
+  }
+},
+{
+  "model": "posts.post",
+  "pk": 6,
+  "fields": {
+    "title": "ODExplorer v0.0.2",
+    "body": "This version is mainly for porting the user-facing side of things to React. The calculator is now in React, but the remaining pages still reroute to Django. I will probably migrate all pages to React eventually.\r\n\r\n- KosmosKosumo",
+    "slug": "v0-0-2",
+    "date": "2026-12-08T15:11:40.177Z"
+  }
+},
+{
+  "model": "posts.post",
+  "pk": 7,
+  "fields": {
+    "title": "ODExplorer v0.1.0",
+    "body": "Okay, added a few more ODEs and added a solution plot! This is the first minimal version that is considerably useful. In the future, we will have the ability to add more ODEs and plot multiple solution curves at once.\r\n\r\n- KosmosKosumo",
+    "slug": "v0-1-0",
+    "date": "2026-12-09T11:38:31.050Z"
+  }
+},
+{
+  "model": "posts.post",
+  "pk": 8,
+  "fields": {
+    "title": "ODExplorer v0.1.1",
+    "body": "Prototype for adding multiple IVPs. Recalculate button does not currently do anything and causes a Plotly rendering bug.\r\n\r\n- KosmosKosumo",
+    "slug": "v0-1-1",
+    "date": "2026-12-10T02:35:28.867Z"
+  }
+},
+{
+  "model": "posts.post",
+  "pk": 9,
+  "fields": {
+    "title": "ODExplorer v0.1.2",
+    "body": "Major design change: IVPs are now stateful objects and the underlying ODE, parameters and initial conditions can now all be changed. Multiple solution curves can be plotted on a single plot, with the ability to show or hide them. The interface also looks a bit more like Desmos now. The next major update will add some more ODEs.\r\n\r\n- KosmosKosumo",
+    "slug": "v0-1-2",
+    "date": "2026-12-10T12:15:31.316Z"
+  }
+},
+{
+  "model": "posts.post",
+  "pk": 10,
+  "fields": {
+    "title": "ODExplorer v0.1.3",
+    "body": "Added support for second-order ODEs, testing it with a simple harmonic oscillator. The next update should add support for general second-order linear ODEs.\r\n\r\n- KosmosKosumo",
+    "slug": "v0-1-3",
+    "date": "2026-12-11T13:40:16.821Z"
+  }
+},
+{
+  "model": "posts.post",
+  "pk": 11,
+  "fields": {
+    "title": "ODExplorer v0.1.4",
+    "body": "Added support for general second-order linear ODEs + the Bessel equation as an example of a second-order non-linear ODE. The next update will probably provide a way to save and load IVPs.\r\n\r\n- KosmosKosumo",
+    "slug": "v0-1-4",
+    "date": "2026-12-11T15:56:51.313Z"
+  }
+},
+{
+  "model": "posts.post",
+  "pk": 12,
+  "fields": {
+    "title": "ODExplorer v0.1.4a",
+    "body": "Bug fixes and basic documentation.\r\n\r\n- KosmosKosumo",
+    "slug": "v0-1-4a",
+    "date": "2026-12-12T07:32:27.643Z"
+  }
+},
+{
+  "model": "posts.post",
+  "pk": 13,
+  "fields": {
+    "title": "ODExplorer v0.1.4b",
+    "body": "Added test cases.\r\n\r\n- KosmosKosumo",
+    "slug": "v0-1-4b",
+    "date": "2026-12-13T03:40:31.211Z"
+  }
+},
+{
+  "model": "posts.post",
+  "pk": 14,
+  "fields": {
+    "title": "ODExplorer v0.1.5",
+    "body": "Added functionality to save and load IVPs as JSON. The next update will add Taylor approximations.\r\n\r\n- KosmosKosumo",
+    "slug": "v0-1-5",
+    "date": "2026-12-16T12:14:13.653Z"
+  }
+},
+{
+  "model": "posts.post",
+  "pk": 15,
+  "fields": {
+    "title": "ODExplorer v0.1.5a",
+    "body": "# v0.1.5a — Unstable Development Milestone\r\n\r\n**Status: Unstable. Not intended as a stable release.**\r\n\r\n### Added\r\n- Taylor polynomial calculations for first-order and second-order ODEs.\r\n- Backend API endpoint for Taylor approximations.\r\n- Frontend interface for adding, editing, deleting and toggling Taylor approximations.\r\n- Configurable expansion centres, polynomial degrees and plotting intervals.\r\n- Taylor polynomial visualisation alongside numerical solutions.\r\n- Explicit polynomial equation display and expansion-centre markers.\r\n\r\n### Notes\r\n- Taylor approximations are not yet included in JSON save/load.\r\n- Existing JSON functionality remains compatible, but loaded IVPs do not restore Taylor approximations.\r\n- Automated frontend tests and final integration review are still pending.\r\n\r\nThis version represents an intermediate development milestone and should not be considered a stable release.\r\n\r\n- KosmosKosumo",
+    "slug": "v0-1-5a",
+    "date": "2026-12-19T05:08:12.304Z"
+  }
+},
+{
+  "model": "posts.post",
+  "pk": 16,
+  "fields": {
+    "title": "ODExplorer v0.1.6",
+    "body": "Major update. Added Taylor approximations, did some code reviews and added more tests. We should be pretty close to our first production milestone, v0.2.0.\r\n\r\n- KosmosKosumo",
+    "slug": "v0-1-6",
+    "date": "2026-12-20T09:02:43.849Z"
+  }
+}
+]
