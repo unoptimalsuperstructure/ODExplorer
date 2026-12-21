@@ -4,12 +4,15 @@
     {{ post.title }}
 {% endblock %}
 
-{% block content%}
+{% block content %}
     <section>
         <h1>{{ post.title }}</h1>
         <p>{{ post.date }}</p>
-        <br>
-        <p>{{ post.body }}</p>
+
+        <div class="post-body">
+            {{ post.body|safe }}
+        </div>
+
         <br>
         <a href="{% url 'posts:list' %}">
             <button>Back</button>
