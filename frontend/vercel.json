@@ -1,6 +1,12 @@
 
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "^/$",
+      "dest": "https://odexplorer.onrender.com/"
+    }
+  ],
   "rewrites": [
     {
       "source": "/admin",
@@ -45,10 +51,6 @@
     {
       "source": "/static/:path*",
       "destination": "https://odexplorer.onrender.com/static/:path*"
-    },
-    {
-      "source": "/(index)?",
-      "destination": "https://odexplorer.onrender.com/"
     },
     {
       "source": "/(.*)",
