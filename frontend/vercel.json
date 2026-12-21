@@ -4,7 +4,7 @@
   "rewrites": [
     {
       "source": "/admin",
-      "destination": "https://odexplorer.onrender.com/admin"
+      "destination": "https://odexplorer.onrender.com/admin/"
     },
     {
       "source": "/admin/:path*",
@@ -29,6 +29,10 @@
     {
       "source": "/explorer/api/csrf/",
       "destination": "https://odexplorer.onrender.com/explorer/api/csrf/"
+    },
+    {
+      "source": "/explorer/api/calculate/",
+      "destination": "https://odexplorer.onrender.com/explorer/api/calculate/"
     },
     {
       "source": "/explorer/api/:path*",
