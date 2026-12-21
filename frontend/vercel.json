@@ -27,6 +27,10 @@
       "destination": "https://odexplorer.onrender.com/about/:path*"
     },
     {
+      "source": "/explorer/api/csrf/",
+      "destination": "https://odexplorer.onrender.com/explorer/api/csrf/"
+    },
+    {
       "source": "/explorer/api/:path*",
       "destination": "https://odexplorer.onrender.com/explorer/api/:path*"
     },
