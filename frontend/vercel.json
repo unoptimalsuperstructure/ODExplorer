@@ -20,7 +20,7 @@
     },
     {
       "source": "/about",
-      "destination": "https://odexplorer.onrender.com/about"
+      "destination": "https://odexplorer.onrender.com/about/"
     },
     {
       "source": "/about/:path*",
